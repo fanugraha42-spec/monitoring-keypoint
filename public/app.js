@@ -6,18 +6,11 @@ const el=(tag,content,cls)=>{const node=document.createElement(tag);if(content!=
 const timeFmt=new Intl.DateTimeFormat('id-ID',{timeZone:zone,timeStyle:'medium'});
 const clock=()=>{$('clock').textContent=timeFmt.format(new Date())+' WIT';};
 clock();setInterval(clock,1000);
-let demo=false, assets=[], keyMap=new Map(), scoped={search:'',ulp:'',from:'',to:''};
+let assets=[], keyMap=new Map(), scoped={search:'',ulp:'',from:'',to:''};
 let view='all',page=0, generation=0, recoveryId, pendingId;
 const pageSize=20;
-const demoKey='monitoring-keypoint-demo-incidents';
-const demoAssets=[
- {id:1,name:'LBS CONTOH 01',ulp:'ULP CONTOH',feeder:'PENYULANG A',media:'Modem',active:true},
- {id:2,name:'RECLOSER CONTOH 02',ulp:'ULP CONTOH',feeder:'PENYULANG B',media:'FO',active:true},
-];
 const names={all:'Daftar kejadian',open:'Belum pulih',closed:'Sudah pulih'};
 const message=(id,msg='')=>{$(id).textContent=msg;};
-const getDemo=()=>JSON.parse(localStorage.getItem(demoKey)||'[]');
-const saveDemo=rows=>localStorage.setItem(demoKey,JSON.stringify(rows));
 
 async function api(path,options={}) {
   const [resource, encoded='']=path.split('?');
@@ -33,19 +26,15 @@ async function api(path,options={}) {
   return response;
 }
 async function start() {
-  if(demo) assets=demoAssets;
-  else {
-    assets=[];
-    for(let offset=0;;offset+=500){
-      const q=new URLSearchParams({order:'name.asc,id.asc',limit:'500',offset:String(offset)});
-      const batch=await (await api('keypoints?'+q)).json();assets.push(...batch);
-      if(batch.length<500)break;
-    }
+  assets=[];
+  for(let offset=0;;offset+=500){
+    const q=new URLSearchParams({order:'name.asc,id.asc',limit:'500',offset:String(offset)});
+    const batch=await (await api('keypoints?'+q)).json();assets.push(...batch);
+    if(batch.length<500)break;
   }
   keyMap=new Map(assets.map(k=>[String(k.id),k]));
   setNav();
   filters.elements.ulp.replaceChildren(new Option('Semua ULP',''),...[...new Set(assets.map(k=>k.ulp))].sort().map(k=>new Option(k,k)));
-  $('demo-banner').hidden=!demo;
   $('new').disabled=!assets.some(k=>k.active);
   await refresh();
 }
@@ -56,20 +45,10 @@ function query(scope,status='all') {
   if(scope.to) q.append('occurred_at','lt.'+nextDate(scope.to)+'T00:00:00+09:00');
   return q;
 }
-function matches(row,scope,status,ids) {
-  if(ids&&!ids.includes(String(row.keypoint_id)))return false;
-  if(status==='open'&&row.restored_at||status==='closed'&&!row.restored_at)return false;
-  const day=localInput(new Date(row.occurred_at)).slice(0,10);
-  return (!scope.from||day>=scope.from)&&(!scope.to||day<=scope.to);
-}
 const filteredIds=scope=>scope.search||scope.ulp?assets.filter(k=>(!scope.ulp||scope.ulp===k.ulp)&&bySearch(k,scope.search)).map(k=>String(k.id)):null;
 async function rows(scope,status,offset,limit) {
   const ids=filteredIds(scope);
   if(ids?.length===0)return {items:[],total:0};
-  if(demo){
-    const all=getDemo().filter(row=>matches(row,scope,status,ids)).sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at)||a.id.localeCompare(b.id));
-    return {items:all.slice(offset,offset+limit),total:all.length};
-  }
   const q=query(scope,status);
   q.set('select','*');q.set('order','occurred_at.desc,id.desc');q.set('offset',offset);q.set('limit',limit);
   if(ids)q.set('keypoint_id','in.('+ids.join(',')+')');
@@ -77,7 +56,6 @@ async function rows(scope,status,offset,limit) {
   return {items:await response.json(),total:Number(response.headers.get('content-range')?.split('/').at(-1)||0)};
 }
 async function count(scope,status) {
-  if(demo)return getDemo().filter(r=>matches(r,scope,status,null)).length;
   const q=query(scope,status);q.set('select','id');q.set('limit','1');
   const res=await api('incidents?'+q,{method:'HEAD',headers:{Prefer:'count=exact'}});
   return Number(res.headers.get('content-range')?.split('/').at(-1)||0);
@@ -158,8 +136,7 @@ incident.onsubmit=async e=>{
     cause:f.get('cause'),local_method:f.get('local_method'),local_result:f.get('local_result')||'Belum diketahui',note:f.get('note').trim()};
   btn.disabled=true;message('entry-message');
   try{
-    if(demo){const current=getDemo();if(!current.some(r=>r.id===record.id))saveDemo([...current,{...record,operator_name:'Operator demo',restored_at:null}]);}
-    else try{await api('incidents',{method:'POST',body:JSON.stringify(record),headers:{Prefer:'return=minimal'}});}
+    try{await api('incidents',{method:'POST',body:JSON.stringify(record),headers:{Prefer:'return=minimal'}});}
     catch(err){if(err.code!=='23505')throw err;}
     $('entry').close();page=0;await refresh();message('message','Kejadian tersimpan.');
   }catch(err){message('entry-message','Gagal simpan. '+err.message);}
@@ -186,11 +163,8 @@ $('save-local').onclick=async()=>{
   const outcome=value==='Belum dilakukan'?'Belum diketahui':result.value;
   $('save-local').disabled=true;message('detail-message');
   try{
-    if(demo)saveDemo(getDemo().map(r=>r.id===id?{...r,local_method:value,local_result:outcome}:r));
-    else {
-      const changed=await (await api('rpc/record_local_control',{method:'POST',body:JSON.stringify({incident_id:id,method:value,result:outcome})})).json();
-      if(!changed)throw new Error('Kejadian tidak ditemukan.');
-    }
+    const changed=await (await api('rpc/record_local_control',{method:'POST',body:JSON.stringify({incident_id:id,method:value,result:outcome})})).json();
+    if(!changed)throw new Error('Kejadian tidak ditemukan.');
     $('detail').close();await refresh();message('message','Tindak lanjut lokal tersimpan.');
   }catch(err){message('detail-message',err.message);}
   finally{$('save-local').disabled=false;}
@@ -200,11 +174,8 @@ $('restore').onsubmit=async e=>{
   if(!note){message('detail-message','Isi hasil uji SCADA terlebih dahulu.');return;}
   btn.disabled=true;
   try{
-    if(demo)saveDemo(getDemo().map(r=>r.id===recoveryId&&!r.restored_at?{...r,restored_at:new Date().toISOString(),resolution:note}:r));
-    else {
-      const changed=await (await api('rpc/mark_scada_restored',{method:'POST',body:JSON.stringify({incident_id:recoveryId,recovery_note:note})})).json();
-      if(!changed){message('detail-message','Catatan mungkin sudah dipulihkan operator lain. Tutup detail dan muat ulang daftar.');refresh();return;}
-    }
+    const changed=await (await api('rpc/mark_scada_restored',{method:'POST',body:JSON.stringify({incident_id:recoveryId,recovery_note:note})})).json();
+    if(!changed){message('detail-message','Catatan mungkin sudah dipulihkan operator lain. Tutup detail dan muat ulang daftar.');refresh();return;}
     $('detail').close();await refresh();
   }catch(err){message('detail-message',err.message);}
   finally{btn.disabled=false;}
@@ -232,9 +203,6 @@ $('export').onclick=async()=>{
 async function boot() {
   $('new').disabled=true;
   try {
-    const res=await fetch('/api/config',{cache:'no-store'});
-    const config=await res.json();
-    demo=!config.configured;
     await start();
   } catch(err) {
     $('empty').hidden=false;
