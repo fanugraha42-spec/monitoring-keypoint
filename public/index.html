@@ -50,9 +50,10 @@
 <form id="incident">
  <div class="dialog-head"><div><p class="eyebrow">PENCATATAN DCC</p><h2>Catat satu kejadian</h2></div><button type="button" class="quiet dismiss" aria-label="Tutup">✕</button></div>
  <div class="form-body">
-  <label>Cari keypoint<input id="key-search" type="search" placeholder="Nama, penyulang, atau ULP" autocomplete="off"></label>
-  <label>Keypoint<select name="keypoint" size="5" required aria-describedby="key-meta"></select></label>
-  <p class="muted compact" id="key-meta">Pilih keypoint untuk melihat ULP, penyulang, dan media.</p>
+  <label>Nama ULP<select name="ulp" required></select></label>
+  <label>Nama penyulang<select name="feeder" required disabled></select></label>
+  <label>Nama keypoint<select name="keypoint" required disabled aria-describedby="key-meta"></select></label>
+  <p class="muted compact" id="key-meta" hidden></p>
   <div class="two">
    <label>Waktu kejadian (WIT)<input name="occurred" type="datetime-local" required></label>
    <fieldset><legend>Perintah SCADA</legend><div class="choices"><label><input type="radio" name="operation" value="Open" required> Open</label><label><input type="radio" name="operation" value="Close"> Close</label><label><input type="radio" name="operation" value="Belum tercatat"> Belum tercatat</label></div></fieldset>

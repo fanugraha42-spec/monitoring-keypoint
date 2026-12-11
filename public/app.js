@@ -101,25 +101,46 @@ filters.onsubmit=e=>{
 filters.onreset=()=>setTimeout(()=>filters.requestSubmit(),0);
 $('prev').onclick=()=>{if(page){page--;refresh();}};
 $('next').onclick=()=>{page++;refresh();};
-function available() {
-  const k=incident.elements.keypoint;const previous=k.value;
-  const filtered=assets.filter(a=>a.active&&bySearch(a,$('key-search').value));
-  k.replaceChildren(...filtered.map(a=>new Option(a.name+' · '+a.feeder+' · '+a.ulp,a.id)));
-  if(filtered.some(a=>String(a.id)===previous))k.value=previous;
-  else if(filtered.length===1)k.selectedIndex=0;
-  else k.selectedIndex=-1;
+const entryFields=incident.elements;
+const sortedUnique=values=>[...new Set(values)].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
+function feedersFor(asset) {
+  const feeders=asset.feeder.split(/\s+\/\s+/).map(name=>name.trim()).filter(name=>name&&name!=='—');
+  return feeders.length?feeders:['Penyulang belum tercatat'];
+}
+function setChoices(select,placeholder,options,disabled=false) {
+  select.replaceChildren(new Option(placeholder,''),...options);
+  select.disabled=disabled;
+}
+function updateFeeders() {
+  const inUlp=assets.filter(asset=>asset.active&&asset.ulp===entryFields.ulp.value);
+  const feeders=sortedUnique(inUlp.flatMap(feedersFor));
+  setChoices(entryFields.feeder,entryFields.ulp.value?'Pilih penyulang':'Pilih ULP dahulu',
+    feeders.map(name=>new Option(name,name)),!entryFields.ulp.value);
+  updateKeypoints();
+}
+function updateKeypoints() {
+  const feeder=entryFields.feeder.value;
+  const matching=assets.filter(asset=>asset.active&&asset.ulp===entryFields.ulp.value&&feedersFor(asset).includes(feeder));
+  setChoices(entryFields.keypoint,feeder?'Pilih keypoint':'Pilih penyulang dahulu',
+    matching.map(asset=>new Option(asset.name,asset.id)),!feeder);
   showMeta();
 }
 function showMeta() {
-  const k=keyMap.get(incident.elements.keypoint.value);
-  message('key-meta',k?[k.ulp,k.feeder,k.media].join(' · '):'Pilih keypoint untuk melihat ULP, penyulang, dan media.');
+  const k=keyMap.get(entryFields.keypoint.value);
+  $('key-meta').hidden=!k;
+  message('key-meta',k?'Media komunikasi: '+k.media:'');
 }
 $('new').onclick=()=>{
-  incident.reset();pendingId=crypto.randomUUID();$('key-search').value='';available();
+  incident.reset();pendingId=crypto.randomUUID();
+  const ulps=sortedUnique(assets.filter(asset=>asset.active).map(asset=>asset.ulp));
+  setChoices(entryFields.ulp,'Pilih ULP',ulps.map(name=>new Option(name,name)));
+  updateFeeders();
   incident.elements.occurred.value=localInput();incident.elements.local_result.disabled=true;
-  message('entry-message');$('entry').showModal();$('key-search').focus();
+  message('entry-message');$('entry').showModal();entryFields.ulp.focus();
 };
-$('key-search').oninput=available;incident.elements.keypoint.onchange=showMeta;
+entryFields.ulp.onchange=updateFeeders;
+entryFields.feeder.onchange=updateKeypoints;
+entryFields.keypoint.onchange=showMeta;
 incident.elements.local_method.onchange=()=>{
   const off=incident.elements.local_method.value==='Belum dilakukan';
   incident.elements.local_result.disabled=off;
