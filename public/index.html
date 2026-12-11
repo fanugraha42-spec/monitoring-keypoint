@@ -12,22 +12,8 @@
 <header class="topbar">
   <div class="brand"><span class="mark" aria-hidden="true">ϟ</span><div>Monitoring Keypoint<small>DCC · UP3 MERAUKE</small></div></div>
   <div class="clock"><span class="dot"></span><time id="clock"></time><span class="clock-label">Waktu Merauke</span></div>
-  <div id="account" class="account" hidden><span id="operator"></span><button class="quiet" id="logout">Keluar</button></div>
 </header>
-<section class="login" id="login">
-  <div class="login-card">
-    <p class="eyebrow">RUANG OPERASI DCC</p><h1>Monitoring Kegagalan Keypoint</h1>
-    <p class="muted">Masuk dengan akun operator untuk mencatat dan memantau kegagalan kontrol SCADA.</p>
-    <form id="signin">
-      <label>Email operator<input name="email" type="email" autocomplete="username" required placeholder="nama@contoh.id"></label>
-      <label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>
-      <button type="submit">Masuk</button>
-    </form>
-    <p id="login-message" role="status"></p>
-    <button class="secondary" id="demo" hidden>Lihat demo dengan data contoh</button>
-  </div>
-</section>
-<div class="layout" id="workspace" hidden>
+<div class="layout" id="workspace">
   <aside>
     <p class="eyebrow">MONITORING SCADA</p>
     <nav aria-label="Menu">
@@ -39,7 +25,7 @@
   </aside>
   <main>
     <div class="page-head"><div><p class="eyebrow">OPERASI DISTRIBUSI / SCADA</p><h1>Monitoring Kegagalan Keypoint</h1><p class="muted">Catat setiap kegagalan open atau close saat terjadi dan pantau pemulihannya.</p></div><button id="new">+ Catat kejadian</button></div>
-    <p id="demo-banner" class="banner" hidden>Mode demo menggunakan aset contoh dan menyimpan catatan di browser ini.</p>
+    <p id="demo-banner" class="banner" hidden>Mode demo. Aset operasional baru tampil setelah koneksi Supabase dan jaringan DCC dikonfigurasi.</p>
     <section class="metrics" aria-label="Ringkasan kejadian">
      <div><small>Kejadian hari ini</small><strong id="today">—</strong></div>
      <div><small>Belum pulih</small><strong id="open-count">—</strong></div>

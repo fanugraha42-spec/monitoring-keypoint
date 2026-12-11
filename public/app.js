@@ -6,10 +6,9 @@ const el=(tag,content,cls)=>{const node=document.createElement(tag);if(content!=
 const timeFmt=new Intl.DateTimeFormat('id-ID',{timeZone:zone,timeStyle:'medium'});
 const clock=()=>{$('clock').textContent=timeFmt.format(new Date())+' WIT';};
 clock();setInterval(clock,1000);
-let config,session,refreshing,demo=false, assets=[], keyMap=new Map(), scoped={search:'',ulp:'',from:'',to:''};
+let demo=false, assets=[], keyMap=new Map(), scoped={search:'',ulp:'',from:'',to:''};
 let view='all',page=0, generation=0, recoveryId, pendingId;
 const pageSize=20;
-const sessionKey='monitoring-keypoint-session';
 const demoKey='monitoring-keypoint-demo-incidents';
 const demoAssets=[
  {id:1,name:'LBS CONTOH 01',ulp:'ULP CONTOH',feeder:'PENYULANG A',media:'Modem',active:true},
@@ -20,77 +19,36 @@ const message=(id,msg='')=>{$(id).textContent=msg;};
 const getDemo=()=>JSON.parse(localStorage.getItem(demoKey)||'[]');
 const saveDemo=rows=>localStorage.setItem(demoKey,JSON.stringify(rows));
 
-async function auth(path,data) {
-  const res=await fetch(config.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const payload=await res.json();
-  if(!res.ok) throw new Error(payload.msg||payload.message||'Autentikasi gagal.');
-  return payload;
-}
-function remember(value) {
-  session=value;
-  sessionStorage.setItem(sessionKey,JSON.stringify(value));
-}
-async function ensureSession() {
-  if(!session) throw new Error('Sesi belum tersedia. Masuk kembali.');
-  if(session.expires_at>Date.now()/1000+45) return;
-  refreshing ||= auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token})
-    .then(remember).catch(e=>{resetSession();throw e;}).finally(()=>{refreshing=undefined;});
-  await refreshing;
-}
 async function api(path,options={}) {
-  await ensureSession();
-  const response=await fetch(config.url+'/rest/v1/'+path,{
-    ...options,headers:{apikey:config.key,Authorization:'Bearer '+session.access_token,
-      'Content-Type':'application/json',...options.headers}
+  const [resource, encoded='']=path.split('?');
+  const q=new URLSearchParams(encoded);
+  q.set('resource',resource);
+  const response=await fetch('/api/config?'+q,{
+    ...options,headers:{'Content-Type':'application/json',...options.headers}
   });
-  if(!response.ok){const e=await response.json().catch(()=>({}));const err=new Error(e.message||'Permintaan gagal ('+response.status+').');err.code=e.code;throw err;}
+  if(!response.ok){
+    const e=await response.json().catch(()=>({}));
+    const err=new Error(e.message||'Permintaan gagal ('+response.status+').');err.code=e.code;throw err;
+  }
   return response;
 }
-function resetSession() {
-  generation++;session=undefined;demo=false;
-  sessionStorage.removeItem(sessionKey);
-  assets=[];keyMap.clear();$('rows').replaceChildren();
-  for(const id of ['entry','detail']) if($(id).open) $(id).close();
-  $('login').hidden=false;$('workspace').hidden=true;$('account').hidden=true;
-}
 async function start() {
-  let operator='Operator demo';
   if(demo) assets=demoAssets;
   else {
-    await ensureSession();
-    const q=new URLSearchParams({select:'operator_name,enabled',user_id:'eq.'+session.user.id});
-    const membership=await (await api('operators?'+q)).json();
-    if(!membership[0]?.enabled) throw new Error('Akun ini belum diaktifkan sebagai operator DCC.');
-    operator=membership[0].operator_name;
     assets=[];
     for(let offset=0;;offset+=500){
-      const q=new URLSearchParams({select:'id,name,ulp,feeder,media,active',order:'name.asc,id.asc',limit:'500',offset:String(offset)});
+      const q=new URLSearchParams({order:'name.asc,id.asc',limit:'500',offset:String(offset)});
       const batch=await (await api('keypoints?'+q)).json();assets.push(...batch);
       if(batch.length<500)break;
     }
   }
   keyMap=new Map(assets.map(k=>[String(k.id),k]));
-  filters.reset();scoped={search:'',ulp:'',from:'',to:''};view='all';page=0;
   setNav();
   filters.elements.ulp.replaceChildren(new Option('Semua ULP',''),...[...new Set(assets.map(k=>k.ulp))].sort().map(k=>new Option(k,k)));
-  $('operator').textContent=operator;
-  $('demo-banner').hidden=!demo;$('login').hidden=true;$('workspace').hidden=false;$('account').hidden=false;
+  $('demo-banner').hidden=!demo;
   $('new').disabled=!assets.some(k=>k.active);
   await refresh();
 }
-$('signin').addEventListener('submit',async e=>{
-  e.preventDefault();const btn=e.submitter;btn.disabled=true;message('login-message');
-  const f=new FormData(e.currentTarget);
-  try{remember(await auth('token?grant_type=password',{email:f.get('email').trim(),password:f.get('password')}));$('signin').reset();await start();}
-  catch(err){resetSession();message('login-message',err.message);}
-  finally{btn.disabled=false;}
-});
-$('demo').onclick=async()=>{demo=true;try{await start();}catch(e){message('login-message',e.message);}};
-$('logout').onclick=async()=>{
-  const token=session?.access_token;
-  resetSession();message('login-message');
-  if(token)fetch(config.url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:config.key,Authorization:'Bearer '+token}}).catch(()=>{});
-};
 function query(scope,status='all') {
   const q=new URLSearchParams();
   if(status!=='all')q.set('restored_at',status==='open'?'is.null':'not.is.null');
@@ -272,11 +230,16 @@ $('export').onclick=async()=>{
   finally{$('export').disabled=false;}
 };
 async function boot() {
-  try{
-    const res=await fetch('/api/config',{cache:'no-store'});config=await res.json();
-    if(!config.url||!config.key){$('signin').hidden=true;$('demo').hidden=false;message('login-message','Supabase belum dikonfigurasi.');return;}
-    session=JSON.parse(sessionStorage.getItem(sessionKey)||'null');
-    if(session)await start();
-  }catch(err){resetSession();message('login-message',err.message);}
+  $('new').disabled=true;
+  try {
+    const res=await fetch('/api/config',{cache:'no-store'});
+    const config=await res.json();
+    demo=!config.configured;
+    if(config.configured&&!config.allowed)throw new Error('Buka dari jaringan DCC yang terdaftar untuk mengakses catatan operasional.');
+    await start();
+  } catch(err) {
+    $('empty').hidden=false;
+    message('empty',err.message);
+  }
 }
 boot();

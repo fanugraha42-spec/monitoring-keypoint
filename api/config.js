@@ -1,8 +1,73 @@
-export default function handler(_req, res) {
-  const url = process.env.SUPABASE_URL?.replace(/\/$/, '');
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url || '') &&
-    key?.startsWith('sb_publishable_');
+import { isIP } from 'node:net';
+
+const routes = {
+  keypoints: ['GET'],
+  incidents: ['GET', 'HEAD', 'POST'],
+  'rpc/record_local_control': ['POST'],
+  'rpc/mark_scada_restored': ['POST'],
+};
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const filters = {
+  keypoints: new Set(['select', 'order', 'limit', 'offset']),
+  incidents: new Set(['select', 'order', 'limit', 'offset', 'occurred_at', 'restored_at', 'keypoint_id']),
+};
+
+export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  res.status(200).json(configured ? { url, key } : { configured: false });
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
+  const key = process.env.SUPABASE_SECRET_KEY?.trim();
+  const allowed = (process.env.DCC_ALLOWED_IPS || '').split(',').map(ip => ip.trim()).filter(ip => isIP(ip));
+  const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url || '') && key?.startsWith('sb_secret_') && allowed.length > 0;
+  const query = new URL(req.url, 'http://internal').searchParams;
+  const path = query.get('resource');
+  const ip = req.headers['x-vercel-forwarded-for'];
+  const permitted = typeof ip === 'string' && allowed.includes(ip);
+  if (!path && req.method === 'GET') return res.status(200).json({ configured: !!configured, allowed: !!configured && permitted });
+  if (!configured || !permitted) return res.status(403).json({ message: 'Akses data tersedia dari jaringan DCC yang terdaftar.' });
+  if (!Object.hasOwn(routes, path) || !routes[path].includes(req.method)) return res.status(405).json({ message: 'Operasi tidak tersedia.' });
+  const headers = { apikey: key, 'Content-Type': 'application/json' };
+  let endpoint = path, method = req.method, body;
+  if (method === 'POST') {
+    if (req.headers.origin !== 'https://' + req.headers.host) return res.status(403).json({ message: 'Asal permintaan tidak valid.' });
+    const value = req.body;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return res.status(400).json({ message: 'Isian tidak valid.' });
+    if (path === 'incidents') {
+      if (!uuid.test(value.id) || !Number.isSafeInteger(value.keypoint_id) || value.keypoint_id < 1 ||
+          typeof value.occurred_at !== 'string' || !Number.isFinite(Date.parse(value.occurred_at)) ||
+          Date.parse(value.occurred_at) > Date.now() + 120000) return res.status(400).json({ message: 'Keypoint atau waktu kejadian tidak valid.' });
+      endpoint = 'rpc/create_dcc_incident';
+      const fields = ['id','keypoint_id','occurred_at','operation','symptom','cause','local_method','local_result','note'];
+      body = JSON.stringify({ entry: Object.fromEntries(fields.map(f => [f,value[f]])) });
+    } else {
+      if (!uuid.test(value.incident_id)) return res.status(400).json({ message: 'ID kejadian tidak valid.' });
+      endpoint = path === 'rpc/mark_scada_restored' ? 'rpc/restore_dcc_incident' : 'rpc/update_dcc_local_control';
+      body = JSON.stringify(path === 'rpc/mark_scada_restored'
+        ? {incident_id:value.incident_id,recovery_note:value.recovery_note}
+        : {incident_id:value.incident_id,method:value.method,result:value.result});
+    }
+  } else {
+    const q = new URLSearchParams([...query].filter(([k]) => filters[path].has(k)));
+    // Avoid returning old account UUIDs and restrict query projection.
+    q.set('select', path === 'incidents'
+      ? 'id,keypoint_id,occurred_at,operation,symptom,cause,local_method,local_result,note,operator_name,restored_at,resolution'
+      : 'id,name,ulp,feeder,media,active');
+    q.set('limit', String(Math.max(1, Math.min(500, Number(q.get('limit')) || 20))));
+    headers.Prefer = 'count=exact';
+    endpoint += '?' + q;
+  }
+  try {
+    const result = await fetch(url + '/rest/v1/' + endpoint, {method,headers,body,signal:AbortSignal.timeout(10000)});
+    if (!result.ok) {
+      const error = await result.json().catch(() => ({}));
+      if (error.code === '23505') return res.status(409).json({code:error.code,message:'Kejadian sudah tersimpan.'});
+      return res.status(result.status < 500 ? 400 : 502).json({message:'Operasi database gagal. Periksa isian dan pastikan migrasi tanpa login sudah dijalankan.'});
+    }
+    const count = result.headers.get('content-range');
+    if (count) res.setHeader('Content-Range', count);
+    if (method === 'HEAD' || result.status === 204) return res.status(result.status).end();
+    res.setHeader('Content-Type', 'application/json');
+    return res.status(result.status).send(await result.text());
+  } catch {
+    return res.status(502).json({message:'Supabase belum dapat dijangkau. Coba lagi.'});
+  }
 }
