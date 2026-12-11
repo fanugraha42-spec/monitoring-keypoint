@@ -1,26 +1,18 @@
 # Monitoring Kegagalan Keypoint
 
-Beranda langsung terbuka tanpa akun operator. Aplikasi mencatat satu kejadian SCADA per formulir, menampilkan waktu WIT, dan mendukung tindak lanjut kontrol lokal, konfirmasi pulih, filter, dan ekspor CSV.
+Beranda langsung terbuka untuk publik. Pengunjung bisa mencatat kejadian SCADA, memperbarui tindak lanjut lokal, menandai pulih, dan mengekspor CSV. Periode dan waktu kejadian memakai WIT.
 
-## Siapkan Supabase
+## Supabase
 
-- **Proyek yang sudah diimpor sebelumnya** — jalankan isi [supabase/no_login.sql](supabase/no_login.sql) melalui SQL Editor. Migrasi mempertahankan inventaris dan histori.
-- **Proyek baru** — jalankan [supabase/schema.sql](supabase/schema.sql), lalu [supabase/no_login.sql](supabase/no_login.sql), lalu impor seed inventaris yang diserahkan terpisah.
+- **Proyek yang sudah punya tabel** — jalankan isi [supabase/no_login.sql](supabase/no_login.sql) di SQL Editor. Jalankan versi terbaru meskipun versi sebelumnya sudah dijalankan. Migrasi mempertahankan inventaris dan histori.
+- **Proyek baru** — jalankan [supabase/schema.sql](supabase/schema.sql), lalu [supabase/no_login.sql](supabase/no_login.sql), lalu seed inventaris yang diserahkan terpisah.
 
-Kejadian baru tercatat sebagai DCC tanpa identitas akun per operator. Supabase tetap membatasi akses database. API server hanya melayani permintaan data operasional dari IP publik yang diizinkan.
+Pengunjung publik dapat membaca data dan menjalankan tiga aksi pencatatan yang tersedia. Penghapusan data dan perubahan struktur tabel tidak tersedia bagi pengunjung. Gunakan proyek Supabase khusus aplikasi ini dan hindari mencatat informasi pribadi atau rahasia pada catatan publik.
 
-## Konfigurasi Vercel
+## Vercel
 
-Di **Project Settings → Environment Variables**, isi untuk **Production**:
-
-| Nama | Nilai |
-|---|---|
-| `SUPABASE_URL` | URL proyek Supabase berakhiran `.supabase.co` |
-| `SUPABASE_SECRET_KEY` | Kunci Supabase berawalan `sb_secret_`. Tambahkan sebagai **Secret**. |
-| `DCC_ALLOWED_IPS` | IP publik jaringan DCC. Pisahkan dengan koma bila lebih dari satu. |
-
-Variabel lama `SUPABASE_PUBLISHABLE_KEY` tidak dipakai pada versi ini. Simpan secret di Vercel. Pastikan koneksi dari jaringan DCC menggunakan IP yang terdaftar, lalu **Redeploy**. Jika menggunakan VPN, isi IP publik yang terlihat oleh Vercel. Saat konfigurasi belum lengkap, beranda menampilkan mode demo dengan aset contoh. Dari luar jaringan terdaftar, beranda bisa terbuka dan data operasional tetap dibatasi.
+Di **Project Settings → Environment Variables**, isi **Production** dengan URL proyek pada `SUPABASE_URL` dan kunci berawalan `sb_publishable_` pada `SUPABASE_PUBLISHABLE_KEY`. Simpan dan redeploy apabila nilainya berubah. Kode tidak memerlukan secret key, daftar IP, atau akun operator. Beranda memakai data contoh jika kedua variabel Supabase belum lengkap.
 
 ## Uji lokal
 
-Jalankan `npm test` dan `npm run dev`. Buka `http://127.0.0.1:4173` untuk mencoba beranda dengan data contoh.
+Jalankan `npm test` dan `npm run dev`, lalu buka `http://127.0.0.1:4173`.

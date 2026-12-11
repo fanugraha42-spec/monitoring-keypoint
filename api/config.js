@@ -1,5 +1,3 @@
-import { isIP } from 'node:net';
-
 const routes = {
   keypoints: ['GET'],
   incidents: ['GET', 'HEAD', 'POST'],
@@ -15,15 +13,12 @@ const filters = {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const url = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
-  const key = process.env.SUPABASE_SECRET_KEY?.trim();
-  const allowed = (process.env.DCC_ALLOWED_IPS || '').split(',').map(ip => ip.trim()).filter(ip => isIP(ip));
-  const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url || '') && key?.startsWith('sb_secret_') && allowed.length > 0;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url || '') && key?.startsWith('sb_publishable_');
   const query = new URL(req.url, 'http://internal').searchParams;
   const path = query.get('resource');
-  const ip = req.headers['x-vercel-forwarded-for'];
-  const permitted = typeof ip === 'string' && allowed.includes(ip);
-  if (!path && req.method === 'GET') return res.status(200).json({ configured: !!configured, allowed: !!configured && permitted });
-  if (!configured || !permitted) return res.status(403).json({ message: 'Akses data tersedia dari jaringan DCC yang terdaftar.' });
+  if (!path && req.method === 'GET') return res.status(200).json({ configured: !!configured });
+  if (!configured) return res.status(503).json({ message: 'Konfigurasi Supabase belum lengkap.' });
   if (!Object.hasOwn(routes, path) || !routes[path].includes(req.method)) return res.status(405).json({ message: 'Operasi tidak tersedia.' });
   const headers = { apikey: key, 'Content-Type': 'application/json' };
   let endpoint = path, method = req.method, body;
@@ -60,7 +55,7 @@ export default async function handler(req, res) {
     if (!result.ok) {
       const error = await result.json().catch(() => ({}));
       if (error.code === '23505') return res.status(409).json({code:error.code,message:'Kejadian sudah tersimpan.'});
-      return res.status(result.status < 500 ? 400 : 502).json({message:'Operasi database gagal. Periksa isian dan pastikan migrasi tanpa login sudah dijalankan.'});
+      return res.status(result.status < 500 ? 400 : 502).json({message:'Operasi database gagal. Periksa isian dan pastikan migrasi akses publik sudah dijalankan.'});
     }
     const count = result.headers.get('content-range');
     if (count) res.setHeader('Content-Range', count);

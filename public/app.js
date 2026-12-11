@@ -235,7 +235,6 @@ async function boot() {
     const res=await fetch('/api/config',{cache:'no-store'});
     const config=await res.json();
     demo=!config.configured;
-    if(config.configured&&!config.allowed)throw new Error('Buka dari jaringan DCC yang terdaftar untuk mengakses catatan operasional.');
     await start();
   } catch(err) {
     $('empty').hidden=false;
