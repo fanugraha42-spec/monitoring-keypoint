@@ -127,8 +127,8 @@ function updateKeypoints() {
 }
 function showMeta() {
   const k=keyMap.get(entryFields.keypoint.value);
-  $('key-meta').hidden=!k;
-  message('key-meta',k?'Media komunikasi: '+k.media:'');
+  $('entry-brand').value=k?(k.brand||'Belum tercatat'):'';
+  $('entry-media').value=k?(k.media||'Belum tercatat'):'';
 }
 $('new').onclick=()=>{
   incident.reset();pendingId=crypto.randomUUID();

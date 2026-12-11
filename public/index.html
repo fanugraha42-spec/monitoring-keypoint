@@ -52,8 +52,11 @@
  <div class="form-body">
   <label>Nama ULP<select name="ulp" required></select></label>
   <label>Nama penyulang<select name="feeder" required disabled></select></label>
-  <label>Nama keypoint<select name="keypoint" required disabled aria-describedby="key-meta"></select></label>
-  <p class="muted compact" id="key-meta" hidden></p>
+  <label>Nama keypoint<select name="keypoint" required disabled></select></label>
+  <div class="two">
+    <label>Merk Keypoint<input id="entry-brand" type="text" readonly placeholder="Pilih keypoint dahulu"></label>
+    <label>Media Komunikasi<input id="entry-media" type="text" readonly placeholder="Pilih keypoint dahulu"></label>
+  </div>
   <div class="two">
    <label>Waktu kejadian (WIT)<input name="occurred" type="datetime-local" required></label>
    <fieldset><legend>Perintah SCADA</legend><div class="choices"><label><input type="radio" name="operation" value="Open" required> Open</label><label><input type="radio" name="operation" value="Close"> Close</label><label><input type="radio" name="operation" value="Belum tercatat"> Belum tercatat</label></div></fieldset>

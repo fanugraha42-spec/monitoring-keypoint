@@ -1,3 +1,5 @@
+import { inventoryBrand } from '../lib/keypoint-brands.js';
+
 const routes = {
   keypoints: ['GET'],
   incidents: ['GET', 'HEAD', 'POST'],
@@ -60,6 +62,10 @@ export default async function handler(req, res) {
     const count = result.headers.get('content-range');
     if (count) res.setHeader('Content-Range', count);
     if (method === 'HEAD' || result.status === 204) return res.status(result.status).end();
+    if (path === 'keypoints') {
+      const records = await result.json();
+      return res.status(result.status).json(records.map(asset => ({ ...asset, brand: inventoryBrand(asset) })));
+    }
     res.setHeader('Content-Type', 'application/json');
     return res.status(result.status).send(await result.text());
   } catch {
