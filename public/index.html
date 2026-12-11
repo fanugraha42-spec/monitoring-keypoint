@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e6f0f3">
+<title>Monitoring Kegagalan Keypoint | UP3 Merauke</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark" aria-hidden="true">ϟ</span><div>Monitoring Keypoint<small>DCC · UP3 MERAUKE</small></div></div>
+  <div class="clock"><span class="dot"></span><time id="clock"></time><span class="clock-label">Waktu Merauke</span></div>
+  <div id="account" class="account" hidden><span id="operator"></span><button class="quiet" id="logout">Keluar</button></div>
+</header>
+<section class="login" id="login">
+  <div class="login-card">
+    <p class="eyebrow">RUANG OPERASI DCC</p><h1>Monitoring Kegagalan Keypoint</h1>
+    <p class="muted">Masuk dengan akun operator untuk mencatat dan memantau kegagalan kontrol SCADA.</p>
+    <form id="signin">
+      <label>Email operator<input name="email" type="email" autocomplete="username" required placeholder="nama@contoh.id"></label>
+      <label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Masuk</button>
+    </form>
+    <p id="login-message" role="status"></p>
+    <button class="secondary" id="demo" hidden>Lihat demo dengan data contoh</button>
+  </div>
+</section>
+<div class="layout" id="workspace" hidden>
+  <aside>
+    <p class="eyebrow">MONITORING SCADA</p>
+    <nav aria-label="Menu">
+     <button class="nav active" data-view="all"><span aria-hidden="true">▤</span> Daftar kejadian</button>
+     <button class="nav" data-view="open"><span aria-hidden="true">◉</span> Belum pulih</button>
+     <button class="nav" data-view="closed"><span aria-hidden="true">✓</span> Sudah pulih</button>
+    </nav>
+    <p class="aside-note">Pencatatan per kejadian<br>Distribusi · UP3 Merauke</p>
+  </aside>
+  <main>
+    <div class="page-head"><div><p class="eyebrow">OPERASI DISTRIBUSI / SCADA</p><h1>Monitoring Kegagalan Keypoint</h1><p class="muted">Catat setiap kegagalan open atau close saat terjadi dan pantau pemulihannya.</p></div><button id="new">+ Catat kejadian</button></div>
+    <p id="demo-banner" class="banner" hidden>Mode demo menggunakan aset contoh dan menyimpan catatan di browser ini.</p>
+    <section class="metrics" aria-label="Ringkasan kejadian">
+     <div><small>Kejadian hari ini</small><strong id="today">—</strong></div>
+     <div><small>Belum pulih</small><strong id="open-count">—</strong></div>
+     <div><small>Sudah pulih</small><strong id="closed-count">—</strong></div>
+    </section>
+    <section class="card">
+     <div class="card-title"><h2 id="list-title">Daftar kejadian</h2><div class="list-actions"><button class="secondary" id="reload">Muat ulang</button><button class="secondary" id="export">Unduh CSV</button></div></div>
+     <form id="filters" class="filters">
+      <label>Cari keypoint atau penyulang<input name="search" type="search" placeholder="Ketik nama, ULP, atau penyulang"></label>
+      <label>ULP<select name="ulp"><option value="">Semua ULP</option></select></label>
+      <label>Dari tanggal<input name="from" type="date"></label>
+      <label>Sampai tanggal<input name="to" type="date"></label>
+      <div class="filter-buttons"><button type="reset" class="secondary">Reset</button><button type="submit">Cari</button></div>
+     </form>
+     <div class="table-scroll"><table><thead><tr><th>Waktu WIT</th><th>Keypoint / penyulang</th><th>Perintah</th><th>Gejala / penyebab</th><th>Kontrol lokal</th><th>Status SCADA</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div>
+     <div id="empty" class="empty" hidden></div>
+     <div class="pager"><span id="page-info"></span><div><button class="secondary" id="prev" aria-label="Halaman sebelumnya">‹</button><button class="secondary" id="next" aria-label="Halaman selanjutnya">›</button></div></div>
+    </section>
+    <p id="message" class="message" role="status"></p>
+  </main>
+</div>
+<dialog id="entry">
+<form id="incident">
+ <div class="dialog-head"><div><p class="eyebrow">PENCATATAN DCC</p><h2>Catat satu kejadian</h2></div><button type="button" class="quiet dismiss" aria-label="Tutup">✕</button></div>
+ <div class="form-body">
+  <label>Cari keypoint<input id="key-search" type="search" placeholder="Nama, penyulang, atau ULP" autocomplete="off"></label>
+  <label>Keypoint<select name="keypoint" size="5" required aria-describedby="key-meta"></select></label>
+  <p class="muted compact" id="key-meta">Pilih keypoint untuk melihat ULP, penyulang, dan media.</p>
+  <div class="two">
+   <label>Waktu kejadian (WIT)<input name="occurred" type="datetime-local" required></label>
+   <fieldset><legend>Perintah SCADA</legend><div class="choices"><label><input type="radio" name="operation" value="Open" required> Open</label><label><input type="radio" name="operation" value="Close"> Close</label><label><input type="radio" name="operation" value="Belum tercatat"> Belum tercatat</label></div></fieldset>
+   <label>Gejala<select name="symptom" required><option>Offline</option><option>Gagal kontrol</option><option>Tidak ada umpan balik</option><option>Lainnya</option></select></label>
+   <label>Penyebab atau dugaan<select name="cause"><option>Belum diketahui</option><option>Modem mati</option><option>FO mati</option><option>Suplai AC 220 V padam</option><option>Baterai rusak / tidak backup</option><option>Baterai habis setelah AC padam</option><option>Baterai rectifier drop</option><option>Gangguan kontrol</option><option>Lainnya</option></select></label>
+   <label>Kontrol lokal<select name="local_method"><option>Belum dilakukan</option><option>Tombol panel</option><option>Tuas PMT</option><option>Stik</option><option>Lainnya</option></select></label>
+   <label>Hasil kontrol lokal<select name="local_result" disabled><option>Belum diketahui</option><option>Berhasil</option><option>Gagal</option></select></label>
+  </div>
+  <label>Catatan operator <small>(opsional)</small><textarea name="note" rows="2" maxlength="1000" placeholder="Contoh: Yantek sudah dihubungi."></textarea></label>
+  <p class="message" id="entry-message" role="status"></p>
+ </div>
+ <footer><button type="button" class="secondary dismiss">Batal</button><button type="submit">Simpan kejadian</button></footer>
+</form>
+</dialog>
+<dialog id="detail">
+ <form id="restore">
+  <div class="dialog-head"><div><p class="eyebrow">DETAIL KEJADIAN</p><h2 id="detail-title"></h2></div><button class="quiet dismiss" type="button" aria-label="Tutup">✕</button></div>
+  <div class="form-body"><dl id="detail-data"></dl>
+    <fieldset class="followup"><legend>Tindak lanjut kontrol lokal</legend><div class="two">
+    <label>Metode<select name="method"><option>Belum dilakukan</option><option>Tombol panel</option><option>Tuas PMT</option><option>Stik</option><option>Lainnya</option></select></label>
+    <label>Hasil<select name="result"><option>Belum diketahui</option><option>Berhasil</option><option>Gagal</option></select></label></div>
+    <button class="secondary" type="button" id="save-local">Simpan kontrol lokal</button></fieldset><div id="restore-fields"><label>Konfirmasi hasil pengujian SCADA<textarea name="resolution" required maxlength="500" rows="2" placeholder="Contoh: Uji close via SCADA berhasil dan indikasi posisi sesuai."></textarea></label><p class="muted compact">Tandai pulih setelah fungsi SCADA terkonfirmasi. Keberhasilan kontrol lokal dicatat terpisah.</p></div><p class="message" id="detail-message" role="status"></p></div>
+  <footer><button class="secondary dismiss" type="button">Tutup</button><button id="restore-button" type="submit">Tandai SCADA pulih</button></footer>
+ </form>
+</dialog>
+</body></html>

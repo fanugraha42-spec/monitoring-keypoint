@@ -1,0 +1,1 @@
+{"name":"monitoring-keypoint","private":true,"type":"module","scripts":{"test":"node --test","dev":"node tests/serve.mjs"}}
