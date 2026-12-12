@@ -1,4 +1,4 @@
-import {localInput,wit,csv,nextDate,bySearch,zone} from './model.js';
+import {localInput,wit,nextDate,bySearch,zone} from './model.js';
 
 const $=id=>document.getElementById(id);
 const incident=$('incident'), filters=$('filters');
@@ -9,7 +9,7 @@ clock();setInterval(clock,1000);
 let assets=[], keyMap=new Map(), scoped={search:'',ulp:'',from:'',to:''};
 let view='all',page=0, generation=0, recoveryId, pendingId;
 const pageSize=20;
-const names={all:'Daftar kejadian',open:'Belum pulih',closed:'Sudah pulih'};
+const names={all:'Daftar kejadian',open:'Belum diatasi',closed:'Sudah diatasi'};
 const message=(id,msg='')=>{$(id).textContent=msg;};
 
 async function api(path,options={}) {
@@ -82,7 +82,7 @@ function render(r) {
   const k=keyMap.get(String(r.keypoint_id));
   const simple=(value,detail)=>{const td=el('td',value);if(detail)td.append(el('small',detail));return td;};
   const row=el('tr'),status=el('td'),action=el('td');
-  status.append(el('span',r.restored_at?'Sudah pulih':'Belum pulih','pill'+(r.restored_at?' good':'')));
+  status.append(el('span',r.restored_at?'Sudah diatasi':'Belum diatasi','pill'+(r.restored_at?' good':'')));
   const button=el('button','Detail','secondary');button.onclick=()=>showDetail(r);action.append(button);
   row.append(simple(wit(r.occurred_at)),simple(k?.name||'Keypoint #'+r.keypoint_id,k&&k.ulp+' · '+k.feeder),
     simple(r.operation),simple(r.symptom,r.cause),simple(r.local_method,r.local_result),status,action);
@@ -172,7 +172,7 @@ function showDetail(r) {
   $('restore-fields').hidden=$('restore-button').hidden=!!r.restored_at;
   $('restore').elements.resolution.required=!r.restored_at;
   const data={'Waktu kejadian':wit(r.occurred_at),'ULP / Penyulang':k&&k.ulp+' / '+k.feeder,Perintah:r.operation,Gejala:r.symptom,Penyebab:r.cause,
-    'Kontrol lokal':r.local_method+' · '+r.local_result,'Operator pencatat':r.operator_name,'Catatan operator':r.note,Status:r.restored_at?'Pulih pada '+wit(r.restored_at):'Belum pulih',
+    'Kontrol lokal':r.local_method+' · '+r.local_result,'Operator pencatat':r.operator_name,'Catatan operator':r.note,Status:r.restored_at?'Sudah diatasi pada '+wit(r.restored_at):'Belum diatasi',
     'Hasil uji SCADA':r.resolution};
   $('detail-data').replaceChildren(...Object.entries(data).flatMap(([k,v])=>[el('dt',k),el('dd',v||'—')]));
   $('detail').showModal();
@@ -206,18 +206,18 @@ $('export').onclick=async()=>{
   $('export').disabled=true;
   try{
     const scope={...scoped},state=view;
-    const lines=[['Waktu WIT','ULP','Penyulang','Keypoint','Perintah','Gejala','Penyebab','Metode lokal','Hasil lokal','Status','Pulih WIT','Hasil uji','Operator','Catatan'].map(csv).join(',')];
+    const lines=[['Waktu WIT','ULP','Penyulang','Keypoint','Perintah','Gejala','Penyebab','Metode lokal','Hasil lokal','Status','Pulih WIT','Hasil uji','Operator','Catatan']];
     for(let offset=0;;offset+=500){
       const {items,total}=await rows(scope,state,offset,500);
       for(const r of items){
         const k=keyMap.get(String(r.keypoint_id));
         lines.push([wit(r.occurred_at),k?.ulp,k?.feeder,k?.name,r.operation,r.symptom,r.cause,r.local_method,r.local_result,
-          r.restored_at?'Sudah pulih':'Belum pulih',r.restored_at?wit(r.restored_at):'',r.resolution,r.operator_name,r.note].map(csv).join(','));
+          r.restored_at?'Sudah diatasi':'Belum diatasi',r.restored_at?wit(r.restored_at):'',r.resolution,r.operator_name,r.note]);
       }
       if(offset+items.length>=total||!items.length)break;
     }
-    const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
-    const link=el('a');link.href=url;link.download='kejadian-keypoint-'+localInput().slice(0,10)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const {downloadWorkbook}=await import('./xlsx-export.js');
+    await downloadWorkbook(lines,'kejadian-keypoint-'+localInput().slice(0,10)+'.xlsx');
   }catch(err){message('message',err.message);}
   finally{$('export').disabled=false;}
 };
