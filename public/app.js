@@ -167,6 +167,7 @@ function showDetail(r) {
   const k=keyMap.get(String(r.keypoint_id));recoveryId=r.id;
   $('detail-title').textContent=k?.name||'Keypoint #'+r.keypoint_id;
   $('restore').reset();message('detail-message');
+  setLocalEditing(false);
   $('restore').elements.method.value=r.local_method;
   $('restore').elements.result.value=r.local_result;
   $('restore-fields').hidden=$('restore-button').hidden=!!r.restored_at;
@@ -177,21 +178,40 @@ function showDetail(r) {
   $('detail-data').replaceChildren(...Object.entries(data).flatMap(([k,v])=>[el('dt',k),el('dd',v||'—')]));
   $('detail').showModal();
 }
-$('save-local').onclick=async()=>{
+const localFields=$('restore').elements;
+function setLocalEditing(editing) {
+  localFields.method.disabled=!editing;
+  localFields.result.disabled=!editing||localFields.method.value==='Belum dilakukan';
+  $('restore-button').disabled=editing;
+  $('edit-local').textContent=editing?'Simpan':'Edit';
+}
+localFields.method.onchange=()=>{
+  const notPerformed=localFields.method.value==='Belum dilakukan';
+  localFields.result.disabled=notPerformed;
+  if(notPerformed)localFields.result.value='Belum diketahui';
+};
+$('edit-local').onclick=async()=>{
+  if(localFields.method.disabled){
+    setLocalEditing(true);
+    localFields.method.focus();
+    return;
+  }
   const id=recoveryId;
-  const {method,result}=$('restore').elements;
+  const {method,result}=localFields;
   const value=method.value;
   const outcome=value==='Belum dilakukan'?'Belum diketahui':result.value;
-  $('save-local').disabled=true;message('detail-message');
+  $('edit-local').disabled=true;message('detail-message');
   try{
     const changed=await (await api('rpc/record_local_control',{method:'POST',body:JSON.stringify({incident_id:id,method:value,result:outcome})})).json();
     if(!changed)throw new Error('Kejadian tidak ditemukan.');
     $('detail').close();await refresh();message('message','Tindak lanjut lokal tersimpan.');
   }catch(err){message('detail-message',err.message);}
-  finally{$('save-local').disabled=false;}
+  finally{$('edit-local').disabled=false;}
 };
 $('restore').onsubmit=async e=>{
-  e.preventDefault();const btn=e.submitter;const note=$('restore').elements.resolution.value.trim();
+  e.preventDefault();
+  if(!localFields.method.disabled)return;
+  const btn=e.submitter;const note=localFields.resolution.value.trim();
   if(!note){message('detail-message','Isi hasil uji SCADA terlebih dahulu.');return;}
   btn.disabled=true;
   try{
