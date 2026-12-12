@@ -1,13 +1,15 @@
 # Monitoring Kegagalan Keypoint
 
-Beranda langsung terbuka untuk publik. Pengunjung bisa mencatat kejadian SCADA, memperbarui tindak lanjut lokal, menandai pulih, dan mengekspor CSV. Periode dan waktu kejadian memakai WIT.
+Beranda langsung terbuka untuk publik. Pengunjung bisa mencatat kejadian SCADA, mengedit kejadian, memperbarui tindak lanjut lokal, menandai pulih, dan mengekspor CSV. Periode dan waktu kejadian memakai WIT.
 
 ## Supabase
 
 - **Proyek yang sudah punya tabel** — jalankan isi [supabase/no_login.sql](supabase/no_login.sql) di SQL Editor. Jalankan versi terbaru meskipun versi sebelumnya sudah dijalankan. Migrasi mempertahankan inventaris dan histori.
-- **Proyek baru** — jalankan [supabase/schema.sql](supabase/schema.sql), lalu [supabase/no_login.sql](supabase/no_login.sql), lalu seed inventaris yang diserahkan terpisah.
+- **Proyek baru** — jalankan [supabase/schema.sql](supabase/schema.sql), lalu [supabase/no_login.sql](supabase/no_login.sql), lalu [supabase/edit_incidents.sql](supabase/edit_incidents.sql), lalu seed inventaris yang diserahkan terpisah.
 
-Pengunjung publik dapat membaca data dan menjalankan tiga aksi pencatatan yang tersedia. Penghapusan data dan perubahan struktur tabel tidak tersedia bagi pengunjung. Gunakan proyek Supabase khusus aplikasi ini dan hindari mencatat informasi pribadi atau rahasia pada catatan publik.
+- **Aktifkan edit kejadian** — jalankan [supabase/edit_incidents.sql](supabase/edit_incidents.sql) sekali di SQL Editor proyek produksi sebelum menerbitkan versi aplikasi ini.
+
+Pengunjung publik dapat membaca data, membuat kejadian, mengedit isian, memperbarui kontrol lokal, dan menandai pulih. Penghapusan data dan perubahan struktur tabel tidak tersedia bagi pengunjung. Gunakan proyek Supabase khusus aplikasi ini dan hindari mencatat informasi pribadi atau rahasia pada catatan publik.
 
 ## Vercel
 

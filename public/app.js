@@ -130,14 +130,37 @@ function showMeta() {
   $('entry-brand').value=k?(k.brand||'Belum tercatat'):'';
   $('entry-media').value=k?(k.media||'Belum tercatat'):'';
 }
-$('new').onclick=()=>{
-  incident.reset();pendingId=crypto.randomUUID();
+let editingIncident;
+function openEntry(record) {
+  editingIncident=record;
+  incident.reset();pendingId=record?.id??crypto.randomUUID();
+  $('entry-title').textContent=record?'Edit kejadian':'Catat satu kejadian';
+  $('entry-submit').textContent=record?'Simpan perubahan':'Simpan kejadian';
+  const legacy=$('legacy-operation');
+  legacy.hidden=record?.operation!=='Belum tercatat';
+  legacy.querySelector('input').disabled=legacy.hidden;
   const ulps=sortedUnique(assets.filter(asset=>asset.active).map(asset=>asset.ulp));
   setChoices(entryFields.ulp,'Pilih ULP',ulps.map(name=>new Option(name,name)));
   updateFeeders();
-  incident.elements.occurred.value=localInput();incident.elements.local_result.disabled=true;
+  entryFields.occurred.value=localInput(record?new Date(record.occurred_at):undefined);
+  if(record) {
+    const asset=keyMap.get(String(record.keypoint_id));
+    if(asset?.active) {
+      entryFields.ulp.value=asset.ulp;
+      updateFeeders();
+      entryFields.feeder.value=feedersFor(asset)[0];
+      updateKeypoints();
+      entryFields.keypoint.value=String(asset.id);
+      showMeta();
+    }
+    for(const field of ['operation','symptom','cause','local_method','local_result','note']) {
+      entryFields[field].value=record[field]??'';
+    }
+  }
+  entryFields.local_method.onchange();
   message('entry-message');$('entry').showModal();entryFields.ulp.focus();
-};
+}
+$('new').onclick=()=>openEntry();
 entryFields.ulp.onchange=updateFeeders;
 entryFields.feeder.onchange=updateKeypoints;
 entryFields.keypoint.onchange=showMeta;
@@ -153,13 +176,21 @@ incident.onsubmit=async e=>{
   if(!Number.isFinite(when.getTime())||when.getTime()>Date.now()+120000){message('entry-message','Waktu kejadian (WIT) harus valid dan tidak boleh melebihi waktu sekarang.');return;}
   const k=keyMap.get(f.get('keypoint'));
   if(!k?.active){message('entry-message','Pilih keypoint aktif.');return;}
-  const record={id:pendingId,keypoint_id:k.id,occurred_at:when.toISOString(),operation:f.get('operation'),symptom:f.get('symptom'),
+  const previous=editingIncident?.occurred_at;
+  const occurredAt=previous&&f.get('occurred')===localInput(new Date(previous))?previous:when.toISOString();
+  const record={id:pendingId,keypoint_id:k.id,occurred_at:occurredAt,operation:f.get('operation'),symptom:f.get('symptom'),
     cause:f.get('cause'),local_method:f.get('local_method'),local_result:f.get('local_result')||'Belum diketahui',note:f.get('note').trim()};
   btn.disabled=true;message('entry-message');
   try{
-    try{await api('incidents',{method:'POST',body:JSON.stringify(record),headers:{Prefer:'return=minimal'}});}
-    catch(err){if(err.code!=='23505')throw err;}
-    $('entry').close();page=0;await refresh();message('message','Kejadian tersimpan.');
+    if(editingIncident) {
+      const changed=await (await api('rpc/edit_dcc_incident',{method:'POST',body:JSON.stringify(record)})).json();
+      if(!changed)throw new Error('Kejadian tidak ditemukan.');
+    } else {
+      try{await api('incidents',{method:'POST',body:JSON.stringify(record),headers:{Prefer:'return=minimal'}});}
+      catch(err){if(err.code!=='23505')throw err;}
+    }
+    $('entry').close();page=0;await refresh();
+    message('message',editingIncident?'Perubahan tersimpan.':'Kejadian tersimpan.');
   }catch(err){message('entry-message','Gagal simpan. '+err.message);}
   finally{btn.disabled=false;}
 };
@@ -175,6 +206,7 @@ function showDetail(r) {
     'Kontrol lokal':r.local_method+' · '+r.local_result,'Operator pencatat':r.operator_name,'Catatan operator':r.note,Status:r.restored_at?'Pulih pada '+wit(r.restored_at):'Belum pulih',
     'Hasil uji SCADA':r.resolution};
   $('detail-data').replaceChildren(...Object.entries(data).flatMap(([k,v])=>[el('dt',k),el('dd',v||'—')]));
+  $('edit-incident').onclick=()=>{ $('detail').close();openEntry(r); };
   $('detail').showModal();
 }
 $('save-local').onclick=async()=>{
