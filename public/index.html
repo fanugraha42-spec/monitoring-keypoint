@@ -73,12 +73,12 @@
 <dialog id="detail">
  <form id="restore">
   <div class="dialog-head"><div><p class="eyebrow">DETAIL KEJADIAN</p><h2 id="detail-title"></h2></div><button class="quiet dismiss" type="button" aria-label="Tutup">✕</button></div>
-  <div class="form-body"><dl id="detail-data"></dl>
+  <div class="form-body"><dl id="detail-data"></dl><div><button id="edit-incident" class="secondary" type="button">Edit isian kejadian</button></div>
     <fieldset class="followup"><legend>Tindak lanjut kontrol lokal</legend><div class="two">
-    <label>Metode<select name="method"><option>Belum dilakukan</option><option>Tombol panel</option><option>Tuas PMT</option><option>Stik</option><option>Lainnya</option></select></label>
-    <label>Hasil<select name="result"><option>Belum diketahui</option><option>Berhasil</option><option>Gagal</option></select></label></div>
-    <button class="secondary" type="button" id="save-local">Simpan kontrol lokal</button></fieldset><div id="restore-fields"><label>Konfirmasi hasil pengujian SCADA<textarea name="resolution" required maxlength="500" rows="2" placeholder="Contoh: Uji close via SCADA berhasil dan indikasi posisi sesuai."></textarea></label><p class="muted compact">Tandai pulih setelah fungsi SCADA terkonfirmasi. Keberhasilan kontrol lokal dicatat terpisah.</p></div><p class="message" id="detail-message" role="status"></p></div>
-  <footer><button class="secondary dismiss" type="button">Tutup</button><button id="edit-incident" class="secondary" type="button">Edit kejadian</button><button id="restore-button" type="submit">Tandai SCADA pulih</button></footer>
+    <label>Metode<select name="method" disabled><option>Belum dilakukan</option><option>Tombol panel</option><option>Tuas PMT</option><option>Stik</option><option>Lainnya</option></select></label>
+    <label>Hasil<select name="result" disabled><option>Belum diketahui</option><option>Berhasil</option><option>Gagal</option></select></label></div>
+    </fieldset><div id="restore-fields"><label>Konfirmasi hasil pengujian SCADA<textarea name="resolution" required maxlength="500" rows="2" placeholder="Contoh: Uji close via SCADA berhasil dan indikasi posisi sesuai."></textarea></label></div><p class="message" id="detail-message" role="status"></p></div>
+  <footer><button class="secondary dismiss" type="button">Tutup</button><button id="edit-local" class="secondary" type="button">Edit</button><button id="restore-button" type="submit">Sudah diatasi</button></footer>
  </form>
 </dialog>
 </body></html>
