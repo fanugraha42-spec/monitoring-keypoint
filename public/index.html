@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="mark" aria-hidden="true">ϟ</span><div>Monitoring Keypoint<small>DCC · UP3 MERAUKE</small></div></div>
+  <div class="brand"><img class="mark" src="/pln.svg" alt="PLN" width="36" height="36"><div>Monitoring Keypoint<small>DCC UP3 Merauke</small></div></div>
   <div class="clock"><span class="dot"></span><time id="clock"></time><span class="clock-label">Waktu Merauke</span></div>
 </header>
 <div class="layout" id="workspace">
@@ -18,20 +18,19 @@
     <p class="eyebrow">MONITORING SCADA</p>
     <nav aria-label="Menu">
      <button class="nav active" data-view="all"><span aria-hidden="true">▤</span> Daftar kejadian</button>
-     <button class="nav" data-view="open"><span aria-hidden="true">◉</span> Belum pulih</button>
-     <button class="nav" data-view="closed"><span aria-hidden="true">✓</span> Sudah pulih</button>
+     <button class="nav" data-view="open"><span aria-hidden="true">◉</span> Belum diatasi</button>
+     <button class="nav" data-view="closed"><span aria-hidden="true">✓</span> Sudah diatasi</button>
     </nav>
-    <p class="aside-note">Pencatatan per kejadian<br>Distribusi · UP3 Merauke</p>
   </aside>
   <main>
-    <div class="page-head"><div><p class="eyebrow">OPERASI DISTRIBUSI / SCADA</p><h1>Monitoring Kegagalan Keypoint</h1><p class="muted">Catat setiap kegagalan open atau close saat terjadi dan pantau pemulihannya.</p></div><button id="new">+ Catat kejadian</button></div>
+    <div class="page-head"><div><p class="eyebrow">OPERASI DISTRIBUSI / SCADA</p><h1>Monitoring Kegagalan Keypoint</h1></div><button id="new">+ Catat kejadian</button></div>
     <section class="metrics" aria-label="Ringkasan kejadian">
-     <div><small>Kejadian hari ini</small><strong id="today">—</strong></div>
-     <div><small>Belum pulih</small><strong id="open-count">—</strong></div>
-     <div><small>Sudah pulih</small><strong id="closed-count">—</strong></div>
+     <div><small>Gagal kontrol hari ini</small><strong id="today">—</strong></div>
+     <div><small>Belum diatasi</small><strong id="open-count">—</strong></div>
+     <div><small>Sudah diatasi</small><strong id="closed-count">—</strong></div>
     </section>
     <section class="card">
-     <div class="card-title"><h2 id="list-title">Daftar kejadian</h2><div class="list-actions"><button class="secondary" id="reload">Muat ulang</button><button class="secondary" id="export">Unduh CSV</button></div></div>
+     <div class="card-title"><h2 id="list-title">Daftar kejadian</h2><div class="list-actions"><button class="secondary" id="reload">Muat ulang</button><button class="secondary" id="export">Unduh Excel</button></div></div>
      <form id="filters" class="filters">
       <label>Cari keypoint atau penyulang<input name="search" type="search" placeholder="Ketik nama, ULP, atau penyulang"></label>
       <label>ULP<select name="ulp"><option value="">Semua ULP</option></select></label>

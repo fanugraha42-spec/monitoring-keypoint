@@ -1,1 +1,1 @@
-{"name":"monitoring-keypoint","private":true,"type":"module","scripts":{"test":"node --test","dev":"node tests/serve.mjs"}}
+{"name":"monitoring-keypoint","private":true,"type":"module","scripts":{"test":"node --test","dev":"node tests/serve.mjs","build":"esbuild src/xlsx-export.js --bundle --format=esm --minify --outfile=public/xlsx-export.js","predev":"npm run build"},"dependencies":{"write-excel-file":"4.1.13"},"devDependencies":{"esbuild":"0.28.2"}}

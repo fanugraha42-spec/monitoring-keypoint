@@ -1,6 +1,6 @@
 # Monitoring Kegagalan Keypoint
 
-Beranda langsung terbuka untuk publik. Pengunjung bisa mencatat kejadian SCADA, mengedit kejadian, memperbarui tindak lanjut lokal, menandai pulih, dan mengekspor CSV. Periode dan waktu kejadian memakai WIT.
+Beranda langsung terbuka untuk publik. Pengunjung bisa mencatat kejadian SCADA, mengedit kejadian, memperbarui tindak lanjut lokal, menandai pulih, dan mengekspor Excel (.xlsx). Periode dan waktu kejadian memakai WIT.
 
 ## Supabase
 
