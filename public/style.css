@@ -13,3 +13,23 @@ label,legend{font-size:.79rem;font-weight:650}label{display:grid;gap:.3rem;min-w
 .followup{border-top:1px solid var(--line);padding:.65rem 0}.followup button{margin-top:.5rem}
 
 .list-actions{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(#entry, #detail, #restore-confirm)[open] {
+    animation: dialog-enter 220ms cubic-bezier(.2, .75, .3, 1) both;
+  }
+
+  :is(#entry, #detail, #restore-confirm)[open]::backdrop {
+    animation: backdrop-enter 180ms ease-out both;
+  }
+}
+
+@keyframes dialog-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
