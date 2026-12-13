@@ -1,3 +1,4 @@
+import {dashboardPeriod,summarizeDashboard,paintDashboard} from './dashboard.js';
 import {localInput,wit,nextDate,bySearch,zone} from './model.js';
 
 const $=id=>document.getElementById(id);
@@ -6,11 +7,12 @@ const el=(tag,content,cls)=>{const node=document.createElement(tag);if(content!=
 const timeFmt=new Intl.DateTimeFormat('id-ID',{timeZone:zone,timeStyle:'medium'});
 const clock=()=>{$('clock').textContent=timeFmt.format(new Date())+' WIT';};
 clock();setInterval(clock,1000);
+let recorderReady=false;
 let assets=[], keyMap=new Map(), scoped={search:'',ulp:'',from:'',to:''};
-let view='all',page=0, generation=0, recoveryId, pendingId;
+let view='dashboard',page=0, generation=0, recoveryId, pendingId;
 const pageSize=20;
 const displayOperation=value=>value==='Open dan Close'?'Open + Close':value;
-const names={all:'Daftar kejadian',open:'Belum diatasi',closed:'Sudah diatasi'};
+const names={all:'Seluruh Kejadian',open:'Belum diatasi',closed:'Sudah diatasi'};
 const message=(id,msg='')=>{$(id).textContent=msg;};
 
 async function api(path,options={}) {
@@ -36,6 +38,7 @@ async function start() {
   keyMap=new Map(assets.map(k=>[String(k.id),k]));
   setNav();
   filters.elements.ulp.replaceChildren(new Option('Semua ULP',''),...[...new Set(assets.map(k=>k.ulp))].sort().map(k=>new Option(k,k)));
+  recorderReady=await api('recorder').then(r=>r.json()).then(value=>value.enabled===true).catch(()=>false);
   $('new').disabled=!assets.some(k=>k.active);
   await refresh();
 }
@@ -61,9 +64,35 @@ async function count(scope,status) {
   const res=await api('incidents?'+q,{method:'HEAD',headers:{Prefer:'count=exact'}});
   return Number(res.headers.get('content-range')?.split('/').at(-1)||0);
 }
+async function loadDashboard(id){
+  const days=dashboardPeriod();
+  $('dashboard-period').textContent='30 hari terakhir · '+days[0]+' – '+days.at(-1)+' · WIT';
+  $('dashboard-charts').replaceChildren();
+  message('dashboard-message','Memuat dashboard…');
+  try{
+    const records=[];
+    for(let offset=0;;offset+=500){
+      const {items,total}=await rows({from:days[0],to:days.at(-1)},'all',offset,500);
+      if(id!==generation)return;
+      records.push(...items);
+      if(!items.length||offset+items.length>=total)break;
+    }
+    paintDashboard($('dashboard-charts'),summarizeDashboard(days,records,keyMap),day=>{
+      filters.elements.search.value=filters.elements.ulp.value='';
+      scoped={search:'',ulp:'',from:day,to:day};
+      filters.elements.from.value=filters.elements.to.value=day;
+      view='all';page=0;setNav();refresh();
+    });
+    message('dashboard-message');
+  }catch(error){if(id===generation)message('dashboard-message','Dashboard gagal dimuat. '+error.message);}
+}
 async function refresh() {
   const id=++generation;
-  $('prev').disabled=$('next').disabled=true;message('message');
+  message('message');
+  await Promise.all([view==='dashboard'?loadDashboard(id):refreshList(id),refreshMetrics(id)]);
+}
+async function refreshList(id) {
+  $('prev').disabled=$('next').disabled=true;
   $('rows').replaceChildren();$('empty').hidden=false;$('empty').textContent='Memuat kejadian…';
   try{
     const batch=await rows(scoped,view,page*pageSize,pageSize);
@@ -75,6 +104,8 @@ async function refresh() {
     $('page-info').textContent=batch.total?((page*pageSize+1)+'–'+(page*pageSize+batch.items.length)+' dari '+batch.total+' kejadian'):'0 kejadian';
     $('prev').disabled=page===0;$('next').disabled=(page+1)*pageSize>=batch.total;
   }catch(e){if(id===generation){$('empty').textContent='Daftar tidak dapat dimuat.';message('message',e.message);}}
+}
+async function refreshMetrics(id) {
   const today=localInput().slice(0,10);
   const counts=await Promise.allSettled([count({from:today,to:today},'all'),count({},'open'),count({},'closed')]);
   if(id===generation)counts.forEach((n,i)=>{$(['today','open-count','closed-count'][i]).textContent=n.status==='fulfilled'?n.value:'—';});
@@ -90,7 +121,9 @@ function render(r) {
   return row;
 }
 function setNav() {
-  $('list-title').textContent=names[view];
+  $('dashboard').hidden=view!=='dashboard';
+  $('incident-list').hidden=view==='dashboard';
+  if(view!=='dashboard')$('list-title').textContent=names[view];
   document.querySelectorAll('.nav').forEach(b=>{b.classList.toggle('active',b.dataset.view===view);b.setAttribute('aria-pressed',String(b.dataset.view===view));});
 }
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{view=b.dataset.view;page=0;setNav();refresh();});
@@ -135,9 +168,10 @@ let editingIncident;
 function openEntry(record) {
   editingIncident=record;
   incident.reset();pendingId=record?.id??crypto.randomUUID();
-  $('operator-field').hidden=!record;
-  entryFields.operator_name.disabled=!record;
-  entryFields.operator_name.required=!!record;
+  $('operator-field').hidden=!record&&!recorderReady;
+  entryFields.operator_name.readOnly=!!record;
+  entryFields.operator_name.disabled=!record&&!recorderReady;
+  entryFields.operator_name.required=!record&&recorderReady;
   $('entry-title').textContent=record?'Edit kejadian':'Catat satu kejadian';
   $('entry-submit').textContent=record?'Simpan perubahan':'Simpan kejadian';
   const ulps=sortedUnique(assets.filter(asset=>asset.active).map(asset=>asset.ulp));
@@ -182,7 +216,7 @@ incident.onsubmit=async e=>{
   const previous=editingIncident?.occurred_at;
   const occurredAt=previous&&f.get('occurred')===localInput(new Date(previous))?previous:when.toISOString();
   const record={id:pendingId,keypoint_id:k.id,occurred_at:occurredAt,operation:f.get('operation'),symptom:f.get('symptom'),
-    selected_feeder:f.get('feeder'),operator_name:f.get('operator_name')?.trim(),cause:f.get('cause'),local_method:f.get('local_method'),local_result:f.get('local_result')||'Belum diketahui',note:f.get('note').trim()};
+    selected_feeder:f.get('feeder'),operator_name:editingIncident?undefined:f.get('operator_name')?.trim(),cause:f.get('cause'),local_method:f.get('local_method'),local_result:f.get('local_result')||'Belum diketahui',note:f.get('note').trim()};
   btn.disabled=true;message('entry-message');
   try{
     if(editingIncident) {
@@ -207,7 +241,7 @@ function showDetail(r) {
   $('restore-confirm-form').reset();
   message('restore-confirm-message');
   const data={'Waktu kejadian':wit(r.occurred_at),'ULP / Penyulang':k&&k.ulp+' / '+(r.selected_feeder??k.feeder),Perintah:displayOperation(r.operation),Gejala:r.symptom,Penyebab:r.cause,
-    'Kontrol lokal':r.local_method+' · '+r.local_result,'Operator pencatat':r.operator_name,'Catatan operator':r.note,Status:r.restored_at?'Sudah diatasi pada '+wit(r.restored_at):'Belum diatasi',
+    'Kontrol lokal':r.local_method+' · '+r.local_result,'Petugas Catat':r.operator_name,'Catatan operator':r.note,Status:r.restored_at?'Sudah diatasi pada '+wit(r.restored_at):'Belum diatasi',
     'Hasil uji SCADA':r.resolution};
   $('detail-data').replaceChildren(...Object.entries(data).flatMap(([k,v])=>[el('dt',k),el('dd',v||'—')]));
   $('edit-incident').onclick=()=>{ $('detail').close();openEntry(r); };
@@ -231,12 +265,12 @@ $('restore-confirm-form').onsubmit=async e=>{
   }catch(err){message('restore-confirm-message',err.message);}
   finally{btn.disabled=false;}
 };
-$('reload').onclick=refresh;
+$('reload').onclick=$('dashboard-reload').onclick=refresh;
 $('export').onclick=async()=>{
   $('export').disabled=true;
   try{
     const scope={...scoped},state=view;
-    const lines=[['Waktu WIT','ULP','Penyulang','Keypoint','Perintah','Gejala','Penyebab','Metode lokal','Hasil lokal','Status','Pulih WIT','Hasil uji','Operator','Catatan']];
+    const lines=[['Waktu WIT','ULP','Penyulang','Keypoint','Perintah','Gejala','Penyebab','Metode lokal','Hasil lokal','Status','Pulih WIT','Hasil uji','Petugas Catat','Catatan']];
     for(let offset=0;;offset+=500){
       const {items,total}=await rows(scope,state,offset,500);
       for(const r of items){
@@ -258,6 +292,7 @@ async function boot() {
   } catch(err) {
     $('empty').hidden=false;
     message('empty',err.message);
+    message('dashboard-message',err.message);
   }
 }
 boot();

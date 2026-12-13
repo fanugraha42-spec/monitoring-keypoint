@@ -1,7 +1,7 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 
-const files={'/':'index.html','/style.css':'style.css','/app.js':'app.js','/model.js':'model.js','/xlsx-export.js':'xlsx-export.js','/pln.svg':'pln.svg'};
+const files={'/':'index.html','/style.css':'style.css','/app.js':'app.js','/model.js':'model.js','/dashboard.js':'dashboard.js','/xlsx-export.js':'xlsx-export.js','/pln.svg':'pln.svg'};
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',svg:'image/svg+xml'};
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;

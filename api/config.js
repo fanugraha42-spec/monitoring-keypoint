@@ -22,6 +22,14 @@ export default async function handler(req, res) {
   const path = query.get('resource');
   if (!path && req.method === 'GET') return res.status(200).json({ configured: !!configured });
   if (!configured) return res.status(503).json({ message: 'Konfigurasi Supabase belum lengkap.' });
+  if (path === 'recorder' && req.method === 'GET') {
+    try {
+      const result = await fetch(url + '/rest/v1/rpc/dcc_recorder_enabled', {headers:{apikey:key},signal:AbortSignal.timeout(5000)});
+      return res.status(200).json({enabled:result.ok && await result.json() === true});
+    } catch {
+      return res.status(200).json({enabled:false});
+    }
+  }
   if (!Object.hasOwn(routes, path) || !routes[path].includes(req.method)) return res.status(405).json({ message: 'Operasi tidak tersedia.' });
   const headers = { apikey: key, 'Content-Type': 'application/json' };
   let endpoint = path, method = req.method, body;
@@ -35,7 +43,8 @@ export default async function handler(req, res) {
           Date.parse(value.occurred_at) > Date.now() + 120000) return res.status(400).json({ message: 'Keypoint atau waktu kejadian tidak valid.' });
       if (!['Open','Close','Open + Close'].includes(value.operation)) return res.status(400).json({message:'Pilih Open, Close, atau Open + Close.'});
       endpoint = path === 'incidents' ? 'rpc/create_dcc_incident' : path;
-      const fields = ['id','keypoint_id','occurred_at','operation','symptom','cause','local_method','local_result','note','selected_feeder','operator_name'];
+      const fields = ['id','keypoint_id','occurred_at','operation','symptom','cause','local_method','local_result','note','selected_feeder'];
+      if (path === 'incidents') fields.push('operator_name');
       body = JSON.stringify({ entry: Object.fromEntries(fields.map(f => [f,value[f]])) });
     } else {
       if (!uuid.test(value.incident_id)) return res.status(400).json({ message: 'ID kejadian tidak valid.' });
@@ -59,7 +68,7 @@ export default async function handler(req, res) {
     if (!result.ok) {
       const error = await result.json().catch(() => ({}));
       if (error.code === 'PGRST202' && path === 'rpc/edit_dcc_incident') return res.status(503).json({message:'Migrasi edit kejadian belum aktif di Supabase.'});
-      if (error.code === 'P0001' && path === 'rpc/edit_dcc_incident') return res.status(400).json({message:error.message});
+      if (error.code === 'P0001' && (path === 'rpc/edit_dcc_incident' || path === 'incidents')) return res.status(400).json({message:error.message});
       if (error.code === '23505') return res.status(409).json({code:error.code,message:'Kejadian sudah tersimpan.'});
       return res.status(result.status < 500 ? 400 : 502).json({message:'Operasi database gagal. Periksa isian dan pastikan migrasi akses publik sudah dijalankan.'});
     }

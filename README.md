@@ -11,6 +11,8 @@ Beranda langsung terbuka untuk publik. Pengunjung bisa mencatat kejadian SCADA, 
 
 Pengunjung publik dapat membaca data, membuat kejadian, mengedit isian, memperbarui kontrol lokal, dan menandai pulih. Penghapusan data dan perubahan struktur tabel tidak tersedia bagi pengunjung. Gunakan proyek Supabase khusus aplikasi ini dan hindari mencatat informasi pribadi atau rahasia pada catatan publik.
 
+- **Petugas Catat** — jalankan [supabase/lock_incident_recorder.sql](supabase/lock_incident_recorder.sql) setelah migrasi edit. Nama petugas tersimpan saat pencatatan dan terkunci setelah disimpan.
+
 ## Vercel
 
 Di **Project Settings → Environment Variables**, isi **Production** dengan URL proyek pada `SUPABASE_URL` dan kunci berawalan `sb_publishable_` pada `SUPABASE_PUBLISHABLE_KEY`. Simpan dan redeploy apabila nilainya berubah. Kode tidak memerlukan secret key, daftar IP, atau akun operator. Beranda memakai data contoh jika kedua variabel Supabase belum lengkap.
