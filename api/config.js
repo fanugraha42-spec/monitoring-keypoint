@@ -33,6 +33,7 @@ export default async function handler(req, res) {
       if (!uuid.test(value.id) || !Number.isSafeInteger(value.keypoint_id) || value.keypoint_id < 1 ||
           typeof value.occurred_at !== 'string' || !Number.isFinite(Date.parse(value.occurred_at)) ||
           Date.parse(value.occurred_at) > Date.now() + 120000) return res.status(400).json({ message: 'Keypoint atau waktu kejadian tidak valid.' });
+      if (!['Open','Close','Open + Close'].includes(value.operation)) return res.status(400).json({message:'Pilih Open, Close, atau Open + Close.'});
       endpoint = path === 'incidents' ? 'rpc/create_dcc_incident' : path;
       const fields = ['id','keypoint_id','occurred_at','operation','symptom','cause','local_method','local_result','note'];
       body = JSON.stringify({ entry: Object.fromEntries(fields.map(f => [f,value[f]])) });

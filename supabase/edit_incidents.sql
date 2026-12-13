@@ -2,7 +2,7 @@ begin;
 
 alter table public.incidents drop constraint if exists incidents_operation_check;
 alter table public.incidents add constraint incidents_operation_check
-  check (operation in ('Open','Close','Open dan Close','Belum tercatat'));
+  check (operation in ('Open','Close','Open + Close','Open dan Close','Belum tercatat'));
 
 create or replace function public.edit_dcc_incident(entry jsonb)
 returns boolean language plpgsql security definer set search_path = ''
@@ -25,8 +25,8 @@ begin
   if not exists(select 1 from public.keypoints where id = asset_id and active) then
     raise exception 'Keypoint tidak aktif.';
   end if;
-  if command = 'Belum tercatat' and saved.operation <> command then
-    raise exception 'Pilih Open, Close, atau Open dan Close.';
+  if command is null or command not in ('Open','Close','Open + Close') then
+    raise exception 'Pilih Open, Close, atau Open + Close.';
   end if;
 
   update public.incidents set

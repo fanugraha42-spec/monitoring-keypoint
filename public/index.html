@@ -58,7 +58,7 @@
   </div>
   <div class="two">
    <label>Waktu kejadian (WIT)<input name="occurred" type="datetime-local" required></label>
-   <fieldset><legend>Perintah SCADA</legend><div class="choices"><label><input type="radio" name="operation" value="Open" required> Open</label><label><input type="radio" name="operation" value="Close"> Close</label><label><input type="radio" name="operation" value="Open dan Close"> Open dan Close</label><label id="legacy-operation" hidden><input type="radio" name="operation" value="Belum tercatat" disabled> Belum tercatat (data lama)</label></div></fieldset>
+   <fieldset><legend>Perintah SCADA</legend><div class="choices"><label><input type="radio" name="operation" value="Open" required> Open</label><label><input type="radio" name="operation" value="Close"> Close</label><label><input type="radio" name="operation" value="Open + Close"> Open + Close</label></div></fieldset>
    <label>Gejala<select name="symptom" required><option>Offline</option><option>Gagal kontrol</option><option>Tidak ada umpan balik</option><option>Lainnya</option></select></label>
    <label>Penyebab atau dugaan<select name="cause"><option>Belum diketahui</option><option>Modem mati</option><option>FO mati</option><option>Suplai AC 220 V padam</option><option>Baterai rusak / tidak backup</option><option>Baterai habis setelah AC padam</option><option>Baterai rectifier drop</option><option>Gangguan kontrol</option><option>Lainnya</option></select></label>
    <label>Kontrol lokal<select name="local_method"><option>Belum dilakukan</option><option>Tombol panel</option><option>Tuas PMT</option><option>Stik</option><option>Lainnya</option></select></label>
@@ -73,12 +73,22 @@
 <dialog id="detail">
  <form id="restore">
   <div class="dialog-head"><div><p class="eyebrow">DETAIL KEJADIAN</p><h2 id="detail-title"></h2></div><button class="quiet dismiss" type="button" aria-label="Tutup">✕</button></div>
-  <div class="form-body"><dl id="detail-data"></dl><div><button id="edit-incident" class="secondary" type="button">Edit isian kejadian</button></div>
+  <div class="form-body"><dl id="detail-data"></dl>
     <fieldset class="followup"><legend>Tindak lanjut kontrol lokal</legend><div class="two">
     <label>Metode<select name="method" disabled><option>Belum dilakukan</option><option>Tombol panel</option><option>Tuas PMT</option><option>Stik</option><option>Lainnya</option></select></label>
     <label>Hasil<select name="result" disabled><option>Belum diketahui</option><option>Berhasil</option><option>Gagal</option></select></label></div>
-    </fieldset><div id="restore-fields"><label>Konfirmasi hasil pengujian SCADA<textarea name="resolution" required maxlength="500" rows="2" placeholder="Contoh: Uji close via SCADA berhasil dan indikasi posisi sesuai."></textarea></label></div><p class="message" id="detail-message" role="status"></p></div>
-  <footer><button class="secondary dismiss" type="button">Tutup</button><button id="edit-local" class="secondary" type="button">Edit</button><button id="restore-button" type="submit">Sudah diatasi</button></footer>
+    </fieldset><p class="message" id="detail-message" role="status"></p></div>
+  <footer><button class="secondary dismiss" type="button">Tutup</button><button id="edit-incident" class="secondary" type="button">Edit</button><button id="restore-button" type="button">Sudah diatasi</button></footer>
+ </form>
+</dialog>
+<dialog id="restore-confirm" aria-labelledby="restore-confirm-title">
+ <form id="restore-confirm-form">
+  <div class="dialog-head"><h2 id="restore-confirm-title">apakah keypoint benar-benar online dan bisa dikontrol?</h2></div>
+  <div class="form-body">
+   <label>Konfirmasi hasil pengujian SCADA<textarea name="resolution" required maxlength="500" rows="2" placeholder="Contoh: Uji close via SCADA berhasil dan indikasi posisi sesuai."></textarea></label>
+   <p id="restore-confirm-message" class="message" role="status"></p>
+  </div>
+  <footer><button class="secondary dismiss" type="button" autofocus>Batal</button><button type="submit">Ya, sudah diatasi</button></footer>
  </form>
 </dialog>
 </body></html>
