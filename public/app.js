@@ -170,8 +170,9 @@ function showDetail(r) {
   setLocalEditing(false);
   $('restore').elements.method.value=r.local_method;
   $('restore').elements.result.value=r.local_result;
-  $('restore-fields').hidden=$('restore-button').hidden=!!r.restored_at;
-  $('restore').elements.resolution.required=!r.restored_at;
+  $('restore-button').hidden=!!r.restored_at;
+  $('restore-confirm-form').reset();
+  message('restore-confirm-message');
   const data={'Waktu kejadian':wit(r.occurred_at),'ULP / Penyulang':k&&k.ulp+' / '+k.feeder,Perintah:r.operation,Gejala:r.symptom,Penyebab:r.cause,
     'Kontrol lokal':r.local_method+' · '+r.local_result,'Operator pencatat':r.operator_name,'Catatan operator':r.note,Status:r.restored_at?'Sudah diatasi pada '+wit(r.restored_at):'Belum diatasi',
     'Hasil uji SCADA':r.resolution};
@@ -208,17 +209,22 @@ $('edit-local').onclick=async()=>{
   }catch(err){message('detail-message',err.message);}
   finally{$('edit-local').disabled=false;}
 };
-$('restore').onsubmit=async e=>{
+$('restore-button').onclick=()=>$('restore-confirm').showModal();
+$('restore').onsubmit=e=>e.preventDefault();
+$('restore-confirm-form').onsubmit=async e=>{
   e.preventDefault();
-  if(!localFields.method.disabled)return;
-  const btn=e.submitter;const note=localFields.resolution.value.trim();
-  if(!note){message('detail-message','Isi hasil uji SCADA terlebih dahulu.');return;}
+  const btn=e.submitter;
+  const note=e.currentTarget.elements.resolution.value.trim();
+  if(!note){message('restore-confirm-message','Isi hasil uji SCADA terlebih dahulu.');return;}
   btn.disabled=true;
+  message('restore-confirm-message');
   try{
     const changed=await (await api('rpc/mark_scada_restored',{method:'POST',body:JSON.stringify({incident_id:recoveryId,recovery_note:note})})).json();
-    if(!changed){message('detail-message','Catatan mungkin sudah dipulihkan operator lain. Tutup detail dan muat ulang daftar.');refresh();return;}
-    $('detail').close();await refresh();
-  }catch(err){message('detail-message',err.message);}
+    if(!changed)throw new Error('Status tidak berubah. Tutup detail dan muat ulang daftar.');
+    $('restore-confirm').close();
+    $('detail').close();
+    await refresh();
+  }catch(err){message('restore-confirm-message',err.message);}
   finally{btn.disabled=false;}
 };
 $('reload').onclick=refresh;
