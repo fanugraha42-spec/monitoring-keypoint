@@ -35,7 +35,7 @@ export default async function handler(req, res) {
           Date.parse(value.occurred_at) > Date.now() + 120000) return res.status(400).json({ message: 'Keypoint atau waktu kejadian tidak valid.' });
       if (!['Open','Close','Open + Close'].includes(value.operation)) return res.status(400).json({message:'Pilih Open, Close, atau Open + Close.'});
       endpoint = path === 'incidents' ? 'rpc/create_dcc_incident' : path;
-      const fields = ['id','keypoint_id','occurred_at','operation','symptom','cause','local_method','local_result','note'];
+      const fields = ['id','keypoint_id','occurred_at','operation','symptom','cause','local_method','local_result','note','selected_feeder','operator_name'];
       body = JSON.stringify({ entry: Object.fromEntries(fields.map(f => [f,value[f]])) });
     } else {
       if (!uuid.test(value.incident_id)) return res.status(400).json({ message: 'ID kejadian tidak valid.' });
@@ -48,7 +48,7 @@ export default async function handler(req, res) {
     const q = new URLSearchParams([...query].filter(([k]) => filters[path].has(k)));
     // Avoid returning old account UUIDs and restrict query projection.
     q.set('select', path === 'incidents'
-      ? 'id,keypoint_id,occurred_at,operation,symptom,cause,local_method,local_result,note,operator_name,restored_at,resolution'
+      ? 'id,keypoint_id,occurred_at,operation,symptom,cause,local_method,local_result,note,operator_name,selected_feeder,restored_at,resolution'
       : 'id,name,ulp,feeder,media,active');
     q.set('limit', String(Math.max(1, Math.min(500, Number(q.get('limit')) || 20))));
     headers.Prefer = 'count=exact';

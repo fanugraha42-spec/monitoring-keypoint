@@ -85,7 +85,7 @@ function render(r) {
   const row=el('tr'),status=el('td'),action=el('td');
   status.append(el('span',r.restored_at?'Sudah diatasi':'Belum diatasi','pill'+(r.restored_at?' good':'')));
   const button=el('button','Detail','secondary');button.onclick=()=>showDetail(r);action.append(button);
-  row.append(simple(wit(r.occurred_at)),simple(k?.name||'Keypoint #'+r.keypoint_id,k&&k.ulp+' · '+k.feeder),
+  row.append(simple(wit(r.occurred_at)),simple(k?.name||'Keypoint #'+r.keypoint_id,k&&k.ulp+' · '+(r.selected_feeder??k.feeder)),
     simple(displayOperation(r.operation)),simple(r.symptom,r.cause),simple(r.local_method,r.local_result),status,action);
   return row;
 }
@@ -135,6 +135,9 @@ let editingIncident;
 function openEntry(record) {
   editingIncident=record;
   incident.reset();pendingId=record?.id??crypto.randomUUID();
+  $('operator-field').hidden=!record;
+  entryFields.operator_name.disabled=!record;
+  entryFields.operator_name.required=!!record;
   $('entry-title').textContent=record?'Edit kejadian':'Catat satu kejadian';
   $('entry-submit').textContent=record?'Simpan perubahan':'Simpan kejadian';
   const ulps=sortedUnique(assets.filter(asset=>asset.active).map(asset=>asset.ulp));
@@ -146,13 +149,14 @@ function openEntry(record) {
     if(asset?.active) {
       entryFields.ulp.value=asset.ulp;
       updateFeeders();
-      entryFields.feeder.value=feedersFor(asset)[0];
+      const feeders=feedersFor(asset);
+      entryFields.feeder.value=feeders.includes(record.selected_feeder)?record.selected_feeder:feeders[0];
       updateKeypoints();
       entryFields.keypoint.value=String(asset.id);
       showMeta();
     }
     entryFields.operation.value=record.operation==='Open dan Close'?'Open + Close':record.operation;
-    for(const field of ['symptom','cause','local_method','local_result','note']) {
+    for(const field of ['symptom','cause','local_method','local_result','operator_name','note']) {
       entryFields[field].value=record[field]??'';
     }
   }
@@ -178,7 +182,7 @@ incident.onsubmit=async e=>{
   const previous=editingIncident?.occurred_at;
   const occurredAt=previous&&f.get('occurred')===localInput(new Date(previous))?previous:when.toISOString();
   const record={id:pendingId,keypoint_id:k.id,occurred_at:occurredAt,operation:f.get('operation'),symptom:f.get('symptom'),
-    cause:f.get('cause'),local_method:f.get('local_method'),local_result:f.get('local_result')||'Belum diketahui',note:f.get('note').trim()};
+    selected_feeder:f.get('feeder'),operator_name:f.get('operator_name')?.trim(),cause:f.get('cause'),local_method:f.get('local_method'),local_result:f.get('local_result')||'Belum diketahui',note:f.get('note').trim()};
   btn.disabled=true;message('entry-message');
   try{
     if(editingIncident) {
@@ -202,7 +206,7 @@ function showDetail(r) {
   $('restore-button').hidden=!!r.restored_at;
   $('restore-confirm-form').reset();
   message('restore-confirm-message');
-  const data={'Waktu kejadian':wit(r.occurred_at),'ULP / Penyulang':k&&k.ulp+' / '+k.feeder,Perintah:displayOperation(r.operation),Gejala:r.symptom,Penyebab:r.cause,
+  const data={'Waktu kejadian':wit(r.occurred_at),'ULP / Penyulang':k&&k.ulp+' / '+(r.selected_feeder??k.feeder),Perintah:displayOperation(r.operation),Gejala:r.symptom,Penyebab:r.cause,
     'Kontrol lokal':r.local_method+' · '+r.local_result,'Operator pencatat':r.operator_name,'Catatan operator':r.note,Status:r.restored_at?'Sudah diatasi pada '+wit(r.restored_at):'Belum diatasi',
     'Hasil uji SCADA':r.resolution};
   $('detail-data').replaceChildren(...Object.entries(data).flatMap(([k,v])=>[el('dt',k),el('dd',v||'—')]));
@@ -237,7 +241,7 @@ $('export').onclick=async()=>{
       const {items,total}=await rows(scope,state,offset,500);
       for(const r of items){
         const k=keyMap.get(String(r.keypoint_id));
-        lines.push([wit(r.occurred_at),k?.ulp,k?.feeder,k?.name,displayOperation(r.operation),r.symptom,r.cause,r.local_method,r.local_result,
+        lines.push([wit(r.occurred_at),k?.ulp,r.selected_feeder??k?.feeder,k?.name,displayOperation(r.operation),r.symptom,r.cause,r.local_method,r.local_result,
           r.restored_at?'Sudah diatasi':'Belum diatasi',r.restored_at?wit(r.restored_at):'',r.resolution,r.operator_name,r.note]);
       }
       if(offset+items.length>=total||!items.length)break;
