@@ -24,8 +24,12 @@ export default async function handler(req, res) {
   if (!configured) return res.status(503).json({ message: 'Konfigurasi Supabase belum lengkap.' });
   if (path === 'recorder' && req.method === 'GET') {
     try {
-      const result = await fetch(url + '/rest/v1/rpc/dcc_recorder_enabled', {headers:{apikey:key},signal:AbortSignal.timeout(5000)});
-      return res.status(200).json({enabled:result.ok && await result.json() === true});
+      const supports = async functionName => {
+        const result = await fetch(url + '/rest/v1/rpc/' + functionName,{headers:{apikey:key},signal:AbortSignal.timeout(5000)});
+        return result.ok && await result.json() === true;
+      };
+      const [recorder,controls]=await Promise.allSettled([supports('dcc_recorder_enabled'),supports('dcc_other_control_enabled')]);
+      return res.status(200).json({enabled:recorder.value===true,otherControl:controls.value===true});
     } catch {
       return res.status(200).json({enabled:false});
     }
@@ -41,7 +45,9 @@ export default async function handler(req, res) {
       if (!uuid.test(value.id) || !Number.isSafeInteger(value.keypoint_id) || value.keypoint_id < 1 ||
           typeof value.occurred_at !== 'string' || !Number.isFinite(Date.parse(value.occurred_at)) ||
           Date.parse(value.occurred_at) > Date.now() + 120000) return res.status(400).json({ message: 'Keypoint atau waktu kejadian tidak valid.' });
-      if (!['Open','Close','Open + Close'].includes(value.operation)) return res.status(400).json({message:'Pilih Open, Close, atau Open + Close.'});
+      if (!['Open','Close','Open + Close','Kontrol Lain'].includes(value.operation)) return res.status(400).json({message:'Pilih perintah SCADA yang tersedia.'});
+      if (!['Tombol panel','Tuas PMT','Stik','Lainnya'].includes(value.local_method) ||
+          !['Berhasil','Gagal'].includes(value.local_result)) return res.status(400).json({message:'Isi Kontrol lokal dan Hasil kontrol lokal.'});
       endpoint = path === 'incidents' ? 'rpc/create_dcc_incident' : path;
       const fields = ['id','keypoint_id','occurred_at','operation','symptom','cause','local_method','local_result','note','selected_feeder'];
       if (path === 'incidents') fields.push('operator_name');

@@ -7,7 +7,7 @@ const el=(tag,content,cls)=>{const node=document.createElement(tag);if(content!=
 const timeFmt=new Intl.DateTimeFormat('id-ID',{timeZone:zone,timeStyle:'medium'});
 const clock=()=>{$('clock').textContent=timeFmt.format(new Date())+' WIT';};
 clock();setInterval(clock,1000);
-let recorderReady=false;
+let recorderReady=false, otherControlReady=false;
 let assets=[], keyMap=new Map(), scoped={search:'',ulp:'',from:'',to:''};
 let view='dashboard',page=0, generation=0, recoveryId, pendingId;
 const pageSize=20;
@@ -38,7 +38,11 @@ async function start() {
   keyMap=new Map(assets.map(k=>[String(k.id),k]));
   setNav();
   filters.elements.ulp.replaceChildren(new Option('Semua ULP',''),...[...new Set(assets.map(k=>k.ulp))].sort().map(k=>new Option(k,k)));
-  recorderReady=await api('recorder').then(r=>r.json()).then(value=>value.enabled===true).catch(()=>false);
+  const capabilities=await api('recorder').then(r=>r.json()).catch(()=>({}));
+  recorderReady=capabilities.enabled===true;
+  otherControlReady=capabilities.otherControl===true;
+  $('other-control-option').hidden=!otherControlReady;
+  $('other-control-option').querySelector('input').disabled=!otherControlReady;
   $('new').disabled=!assets.some(k=>k.active);
   await refresh();
 }
@@ -191,7 +195,8 @@ function openEntry(record) {
     }
     entryFields.operation.value=record.operation==='Open dan Close'?'Open + Close':record.operation;
     for(const field of ['symptom','cause','local_method','local_result','operator_name','note']) {
-      entryFields[field].value=record[field]??'';
+      const value=record[field];
+      entryFields[field].value=(field==='local_method'&&value==='Belum dilakukan'||field==='local_result'&&value==='Belum diketahui')?'':value??'';
     }
   }
   entryFields.local_method.onchange();
@@ -202,21 +207,42 @@ entryFields.ulp.onchange=updateFeeders;
 entryFields.feeder.onchange=updateKeypoints;
 entryFields.keypoint.onchange=showMeta;
 incident.elements.local_method.onchange=()=>{
-  const off=incident.elements.local_method.value==='Belum dilakukan';
+  const off=!entryFields.local_method.value;
   incident.elements.local_result.disabled=off;
-  if(off)incident.elements.local_result.value='Belum diketahui';
+  if(off)entryFields.local_result.value='';
 };
 document.querySelectorAll('.dismiss').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+const requiredEntryFields=[
+  ['ulp','Nama ULP'],['feeder','Nama penyulang'],['keypoint','Nama keypoint'],
+  ['occurred','Waktu kejadian (WIT)'],['operation','Perintah SCADA'],['symptom','Gejala'],
+  ['local_method','Kontrol lokal'],['local_result','Hasil kontrol lokal'],
+];
+const validationDialog=$('entry-validation');
+let firstMissingField;
+validationDialog.addEventListener('close',()=>{
+  if(firstMissingField?.focus&&!firstMissingField.disabled)firstMissingField.focus();
+});
 incident.onsubmit=async e=>{
   e.preventDefault();const btn=e.submitter;
-  const f=new FormData(incident);const when=new Date(f.get('occurred')+':00+09:00');
+  const f=new FormData(incident);
+  const fields=[...requiredEntryFields];
+  if(entryFields.operator_name.required)fields.push(['operator_name','Petugas Catat']);
+  const missing=fields.filter(([field])=>!f.get(field)?.trim());
+  if(missing.length){
+    const field=entryFields[missing[0][0]];
+    firstMissingField=field.focus?field:field[0];
+    $('entry-validation-fields').replaceChildren(...missing.map(([,name])=>el('li',name)));
+    validationDialog.showModal();
+    return;
+  }
+  const when=new Date(f.get('occurred')+':00+09:00');
   if(!Number.isFinite(when.getTime())||when.getTime()>Date.now()+120000){message('entry-message','Waktu kejadian (WIT) harus valid dan tidak boleh melebihi waktu sekarang.');return;}
   const k=keyMap.get(f.get('keypoint'));
   if(!k?.active){message('entry-message','Pilih keypoint aktif.');return;}
   const previous=editingIncident?.occurred_at;
   const occurredAt=previous&&f.get('occurred')===localInput(new Date(previous))?previous:when.toISOString();
   const record={id:pendingId,keypoint_id:k.id,occurred_at:occurredAt,operation:f.get('operation'),symptom:f.get('symptom'),
-    selected_feeder:f.get('feeder'),operator_name:editingIncident?undefined:f.get('operator_name')?.trim(),cause:f.get('cause'),local_method:f.get('local_method'),local_result:f.get('local_result')||'Belum diketahui',note:f.get('note').trim()};
+    selected_feeder:f.get('feeder'),operator_name:editingIncident?undefined:f.get('operator_name')?.trim(),cause:f.get('cause'),local_method:f.get('local_method'),local_result:f.get('local_result'),note:f.get('note').trim()};
   btn.disabled=true;message('entry-message');
   try{
     if(editingIncident) {

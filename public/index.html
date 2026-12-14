@@ -52,25 +52,25 @@
   </main>
 </div>
 <dialog id="entry">
-<form id="incident">
+<form id="incident" novalidate>
  <div class="dialog-head"><div><p class="eyebrow">PENCATATAN DCC</p><h2 id="entry-title">Catat satu kejadian</h2></div><button type="button" class="quiet dismiss" aria-label="Tutup">✕</button></div>
  <div class="form-body">
-  <label>Nama ULP<select name="ulp" required></select></label>
-  <label>Nama penyulang<select name="feeder" required disabled></select></label>
-  <label>Nama keypoint<select name="keypoint" required disabled></select></label>
+  <label><span>Nama ULP<span class="required-mark" aria-hidden="true">*</span></span><select name="ulp" required></select></label>
+  <label><span>Nama penyulang<span class="required-mark" aria-hidden="true">*</span></span><select name="feeder" required disabled></select></label>
+  <label><span>Nama keypoint<span class="required-mark" aria-hidden="true">*</span></span><select name="keypoint" required disabled></select></label>
   <div class="two">
     <label>Merk Keypoint<input id="entry-brand" type="text" readonly placeholder="Pilih keypoint dahulu"></label>
     <label>Media Komunikasi<input id="entry-media" type="text" readonly placeholder="Pilih keypoint dahulu"></label>
   </div>
   <div class="two">
-   <label>Waktu kejadian (WIT)<input name="occurred" type="datetime-local" required></label>
-   <fieldset><legend>Perintah SCADA</legend><div class="choices"><label><input type="radio" name="operation" value="Open" required> Open</label><label><input type="radio" name="operation" value="Close"> Close</label><label><input type="radio" name="operation" value="Open + Close"> Open + Close</label></div></fieldset>
-   <label>Gejala<select name="symptom" required><option>Offline</option><option>Gagal kontrol</option><option>Tidak ada umpan balik</option><option>Lainnya</option></select></label>
+   <label><span>Waktu kejadian (WIT)<span class="required-mark" aria-hidden="true">*</span></span><input name="occurred" type="datetime-local" required></label>
+   <fieldset><legend>Perintah SCADA<span class="required-mark" aria-hidden="true">*</span></legend><div class="choices"><label><input type="radio" name="operation" value="Open" required> Open</label><label><input type="radio" name="operation" value="Close"> Close</label><label><input type="radio" name="operation" value="Open + Close"> Open + Close</label><label id="other-control-option" hidden><input type="radio" name="operation" value="Kontrol Lain" disabled> Kontrol Lain</label></div></fieldset>
+   <label><span>Gejala<span class="required-mark" aria-hidden="true">*</span></span><select name="symptom" required><option>Offline</option><option>Gagal kontrol</option><option>Tidak ada umpan balik</option><option>Lainnya</option></select></label>
    <label>Penyebab atau dugaan<select name="cause"><option>Belum diketahui</option><option>Modem mati</option><option>FO mati</option><option>Suplai AC 220 V padam</option><option>Baterai rusak / tidak backup</option><option>Baterai habis setelah AC padam</option><option>Baterai rectifier drop</option><option>Gangguan kontrol</option><option>Lainnya</option></select></label>
-   <label>Kontrol lokal<select name="local_method"><option>Belum dilakukan</option><option>Tombol panel</option><option>Tuas PMT</option><option>Stik</option><option>Lainnya</option></select></label>
-   <label>Hasil kontrol lokal<select name="local_result" disabled><option>Belum diketahui</option><option>Berhasil</option><option>Gagal</option></select></label>
+   <label><span>Kontrol lokal<span class="required-mark" aria-hidden="true">*</span></span><select name="local_method" required><option value="">Belum dilakukan</option><option>Tombol panel</option><option>Tuas PMT</option><option>Stik</option><option>Lainnya</option></select></label>
+   <label><span>Hasil kontrol lokal<span class="required-mark" aria-hidden="true">*</span></span><select name="local_result" required disabled><option value="">Belum diketahui</option><option>Berhasil</option><option>Gagal</option></select></label>
   </div>
-  <label id="operator-field" hidden>Petugas Catat<input name="operator_name" maxlength="100" disabled></label>
+  <label id="operator-field" hidden><span>Petugas Catat<span class="required-mark" aria-hidden="true">*</span></span><input name="operator_name" maxlength="100" disabled></label>
   <label>Catatan operator <small>(opsional)</small><textarea name="note" rows="2" maxlength="1000" placeholder="Contoh: Yantek sudah dihubungi."></textarea></label>
   <p class="message" id="entry-message" role="status"></p>
  </div>
@@ -97,5 +97,10 @@
   </div>
   <footer><button class="secondary dismiss" type="button" autofocus>Batal</button><button type="submit">Ya, sudah diatasi</button></footer>
  </form>
+</dialog>
+<dialog id="entry-validation" aria-labelledby="entry-validation-title">
+ <div class="dialog-head"><h2 id="entry-validation-title">Data belum terisi</h2></div>
+ <div class="form-body"><p class="validation-note">Lengkapi kolom berikut sebelum menyimpan.</p><ul id="entry-validation-fields"></ul></div>
+ <footer><button type="button" class="dismiss" autofocus>Kembali ke formulir</button></footer>
 </dialog>
 </body></html>
